@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MCU Story Tracker</title>
+<style>
+:root{--bg:#f7f5f2;--card:#fff;--text:#1d1b19;--muted:#6b6560;--line:#e5e0d9;--accent:#d62828;--ok:#23995a;--warn:#c77d00;--lock:#9a948d;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121110;--card:#1e1c1a;--text:#f3eee8;--muted:#a39b93;--line:#34302c;--accent:#ff5a5a;--ok:#4cc585;--warn:#f0a93a;--lock:#7d776f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121110;--card:#1e1c1a;--text:#f3eee8;--muted:#a39b93;--line:#34302c;--accent:#ff5a5a;--ok:#4cc585;--warn:#f0a93a;--lock:#7d776f;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:150px}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:18px 14px 56px}
+h1{margin:0;font-size:1.65rem;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:2px 0 12px;font-size:.92rem}
+.top{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0 10px;z-index:5}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%;transition:width .25s}
+#bw{background:var(--ok)}#bs{background:var(--warn)}
+.stats{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin-top:6px;gap:8px;flex-wrap:wrap}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;font-size:.82rem;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.on,button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{border-color:var(--warn);color:var(--warn)}
+.next{background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:.92rem;display:flex;justify-content:space-between;gap:10px;align-items:center}
+h2{margin:22px 2px 8px;font-size:.95rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.card{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
+.card.l{opacity:.78}
+.ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:.9rem;border:2px solid var(--line);color:var(--muted)}
+.w .ic{background:var(--ok);border-color:var(--ok);color:#fff}
+.s .ic{background:var(--warn);border-color:var(--warn);color:#fff}
+.l .ic{border-style:dashed}
+.bd{flex:1;min-width:0}
+.tt{font-weight:600}
+.w .tt{color:var(--muted)}
+.y{color:var(--muted);font-weight:400;font-size:.85rem;margin-left:4px}
+.tag{font-size:.68rem;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin-left:5px;white-space:nowrap;font-weight:400}
+.tag.e{border-color:var(--accent);color:var(--accent)}
+.tag.r{border-color:var(--warn);color:var(--warn)}
+.row{font-size:.8rem;color:var(--muted);margin-top:6px}
+.chip{display:inline-block;font-size:.74rem;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin:2px 3px 2px 0}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.chip.no{border-color:var(--accent);color:var(--accent)}
+.act{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+dialog{max-width:480px;width:calc(100% - 28px);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{margin:0 0 8px;font-size:1.1rem}
+dialog p{margin:8px 0}
+.sm{font-size:.8rem;color:var(--muted)}
+.btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:.85rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:20}
+#toast.show{opacity:1}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>MCU Story Tracker</h1>
+<p class="sub">Live-action only · a title unlocks when the stories it builds on are watched or skipped</p>
+<div class="top">
+<div class="bar"><i id="bw"></i><i id="bs"></i></div>
+<div class="stats"><span id="c1"></span><span id="c2"></span></div>
+<div class="ctl" id="flt"></div>
+</div>
+<div id="next"></div>
+<div id="list"></div>
+<p class="sm" style="margin-top:24px">IMDb user ratings, rounded to one decimal. Movie scores come from a January 2026 snapshot (Spider-Man: Brand New Day from mid-2026) and shift over time. Series scores cover the whole show, so Loki’s two seasons and Daredevil: Born Again’s two seasons share one score. Avengers: Doomsday isn’t released yet. The optional background collections have no single rating.</p>
+<div class="ctl" style="margin-top:12px"><button id="reset">Reset progress</button></div>
+</main>
+<dialog id="dlg"><h3 id="dt"></h3><div id="db"></div><div class="btns" id="dbtn"></div></dialog>
+<div id="toast"></div>
+<script>
+// row: id, title, year, kind(m/s), flag(e=essential, o=optional), needs, helpful, recap
+var P=[
+["Phase 1",[
+["im1","Iron Man",2008,"m","e","","","Billionaire Tony Stark is captured, builds the first Iron Man suit to escape, and turns from arms dealer to hero. He ends by announcing he is Iron Man. Introduces S.H.I.E.L.D. and the Avengers Initiative."],
+["hulk","The Incredible Hulk",2008,"m","","","","Bruce Banner hides from the military after a gamma experiment turns him into the Hulk. General Ross hunts him, and Emil Blonsky becomes the Abomination. Ross returns in later projects."],
+["im2","Iron Man 2",2010,"m","","im1","","Tony’s arc reactor is poisoning him while the government demands his tech. He reconciles with Nick Fury, who brings in Natasha Romanoff (Black Widow). Rhodey becomes War Machine."],
+["thor","Thor",2011,"m","","","","Arrogant Thor is banished to Earth, learns humility and earns back Mjölnir. His adopted brother Loki betrays him and seems to fall to his death. Introduces Asgard and the Bifrost."],
+["cap1","Captain America: The First Avenger",2011,"m","e","","","Frail Steve Rogers becomes Captain America in WWII and defeats Hydra’s Red Skull. He crashes a plane into the Arctic and wakes up decades later. The Tesseract (Space Stone) is lost. Peggy Carter and Bucky matter later."],
+["av1","The Avengers",2012,"m","e","im1,im2,thor,cap1,hulk","","Loki steals the Tesseract and invades New York with the Chitauri. Iron Man, Cap, Thor, Hulk, Black Widow and Hawkeye unite as the Avengers and stop him. Thanos is teased in the credits."]]],
+["Phase 2",[
+["im3","Iron Man 3",2013,"m","","av1","","Tony struggles with anxiety after New York while the Mandarin terrorizes the world. He defeats the threat and destroys his suits. Mostly standalone."],
+["tdw","Thor: The Dark World",2013,"m","","thor,av1","","Thor stops the Dark Elves, who want the Aether (the Reality Stone). Loki appears to die, then secretly takes Odin’s throne. The Aether is left with the Collector."],
+["tws","Captain America: The Winter Soldier",2014,"m","e","cap1,av1","","Cap and Black Widow discover Hydra has infiltrated S.H.I.E.L.D. and destroy it. Bucky returns as the brainwashed Winter Soldier. Introduces Sam Wilson (Falcon)."],
+["gotg1","Guardians of the Galaxy",2014,"m","e","","","Peter Quill and a misfit crew (Gamora, Drax, Rocket, Groot) stop Ronan from using the Power Stone. Thanos is revealed as the power behind the plot, and the Infinity Stones become the central threat."],
+["aou","Avengers: Age of Ultron",2015,"m","e","av1,tws","","Tony’s Ultron program turns on humanity. The Avengers defeat it with help from the newly born Vision. Introduces Wanda and Pietro Maximoff and the Mind Stone."],
+["antman","Ant-Man",2015,"m","","","","Thief Scott Lang becomes Ant-Man under Hank Pym and stops a rival from selling shrinking tech. Introduces the Quantum Realm, which is crucial in Endgame."]]],
+["Phase 3",[
+["cw","Captain America: Civil War",2016,"m","e","aou,tws,antman","","The Sokovia Accords split the Avengers into Team Iron Man and Team Cap. Bucky is framed, and Zemo’s plan ends with Tony and Steve fighting. Introduces Black Panther and Spider-Man. The team is broken."],
+["ds1","Doctor Strange",2016,"m","e","","","Surgeon Stephen Strange loses use of his hands, learns the mystic arts and becomes a sorcerer. He guards the Time Stone and defeats Dormammu. Introduces magic and the multiverse."],
+["gotg2","Guardians of the Galaxy Vol. 2",2017,"m","","gotg1","","Quill meets his father Ego, a Celestial who wants to remake the universe. The Guardians stop him, Yondu sacrifices himself, and Gamora and Nebula begin to reconcile."],
+["smhc","Spider-Man: Homecoming",2017,"m","e","av1,cw","","Peter Parker, mentored by Tony, stops the Vulture, who builds weapons from salvaged alien tech. Peter chooses to stay a street-level hero."],
+["rag","Thor: Ragnarok",2017,"m","e","tdw,aou","","Thor escapes Sakaar with Hulk and Loki to stop Hela, who wants Asgard. Asgard is destroyed to defeat her, and the survivors flee on a ship. Thor loses his eye and hammer."],
+["bp","Black Panther",2018,"m","e","cw","","T’Challa becomes king of Wakanda and defeats Killmonger, who wants to use Wakandan tech to rule the world. Wakanda opens itself to the world."],
+["iw","Avengers: Infinity War",2018,"m","e","aou,cw,ds1,gotg1,gotg2,rag,bp,smhc","","Thanos hunts the Infinity Stones while the Avengers, Guardians and Wakanda fight him. He collects all six and snaps away half of all life."],
+["antman2","Ant-Man and the Wasp",2018,"m","","antman,cw","","Scott, under house arrest, helps Hope and Hank reach the Quantum Realm to rescue Janet. At the end he is trapped there, setting up his return in Endgame."],
+["cm","Captain Marvel",2019,"m","e","","","Carol Danvers, a Kree pilot, finds her past, helps the Skrulls and becomes Captain Marvel. Introduces the pager Fury uses at the end of Infinity War."],
+["endgame","Avengers: Endgame",2019,"m","e","iw,antman2,cm","","Five years after the snap, the Avengers use time travel to collect the stones and undo it. Tony sacrifices himself to stop Thanos, and Steve passes the shield to Sam. Closes the Infinity Saga."],
+["smffh","Spider-Man: Far From Home",2019,"m","e","smhc,endgame","","Peter faces Mysterio, an illusionist who exposes his identity at the end. Sets up No Way Home directly."]]],
+["Phase 4",[
+["wv","WandaVision",2021,"s","e","aou,endgame","","Grieving Vision, Wanda unknowingly traps the town of Westview in a reality she creates, with Vision alive and two sons. Agatha reveals she is the Scarlet Witch, and Wanda gives up the fake world. She is left alone, reading the Darkhold to get her children back."],
+["fatws","The Falcon and the Winter Soldier",2021,"s","","endgame,tws","","Sam and Bucky face the Flag Smashers and the new Captain America, John Walker. Sam accepts the shield. Introduces Sharon Carter as a power broker. Leads into Brave New World and Thunderbolts*."],
+["loki1","Loki, Season 1",2021,"s","e","av1,tdw,endgame","","A variant Loki is captured by the TVA, which guards a single timeline. He and Sylvie reach He Who Remains, who is killed, and the timeline splits into a multiverse."],
+["bw","Black Widow",2021,"m","","cw","","Set after Civil War. Natasha confronts her Red Room past and rescues her ‘sister’ Yelena. Yelena returns in Hawkeye and Thunderbolts*."],
+["shangchi","Shang-Chi and the Legend of the Ten Rings",2021,"m","","","","Shang-Chi faces his father Wenwu, leader of the Ten Rings, and a threat from another realm. He joins the wider MCU. Cameos from Wong and Abomination."],
+["eternals","Eternals",2021,"m","","endgame","","Immortal Eternals protect Earth from Deviants and discover the Celestials’ plan. They stop Tiamut’s Emergence. Introduces the Celestials."],
+["nwh","Spider-Man: No Way Home",2021,"m","e","smffh,ds1","spcl","Peter asks Strange to cast a spell hiding his identity, which breaks the multiverse. Villains from other worlds arrive, and two other Spider-Men help. Everyone forgets Peter, and he starts over alone."],
+["hawkeye","Hawkeye",2021,"s","","endgame,bw","","Clint Barton’s Christmas is disrupted. He teams with Kate Bishop and faces Yelena and Kingpin’s crime ring. Introduces Kate Bishop and Maya Lopez (Echo)."],
+["mom","Doctor Strange in the Multiverse of Madness",2022,"m","e","wv,ds1,nwh","","Strange protects America Chavez, who can travel the multiverse, from Wanda, corrupted by the Darkhold, who wants her sons back. Strange stops her, and Wanda sacrifices herself."],
+["msm","Ms. Marvel",2022,"s","","cm","","Teen Kamala Khan, a Captain Marvel fan, gains powers from a bangle and learns her family’s history. Sets up her team-up with Carol and Monica in The Marvels."]]],
+["Phase 5",[
+["gotg3","Guardians of the Galaxy Vol. 3",2023,"m","e","gotg2,endgame","","Rocket’s origin is revealed as the Guardians confront the High Evolutionary. Rocket survives, the team splits up, and Rocket leads a new crew."],
+["loki2","Loki, Season 2",2023,"s","e","loki1","","Loki jumps through time to fix the TVA’s broken loom. He chooses to hold every timeline together, protecting the multiverse. Sets up future multiverse threats."],
+["marvels","The Marvels",2023,"m","","cm,msm,wv","","Carol, Monica and Kamala swap places when they use their powers and stop the Kree leader Dar-Benn. Kamala’s team forms. Monica ends up in another universe."],
+["dp3","Deadpool & Wolverine",2024,"m","e","loki1","xmen","Deadpool is recruited by the TVA to save his timeline and teams with a grumpy Wolverine. They stop Cassandra Nova in the Void. Brings Fox-era characters into the MCU."],
+["dba1","Daredevil: Born Again, Season 1",2025,"s","","hawkeye","nfdd","Matt Murdock returns as Daredevil while Wilson Fisk becomes mayor of New York. Fisk’s rule pushes the city toward chaos. Continues the Netflix Daredevil story."],
+["bnw","Captain America: Brave New World",2025,"m","","fatws,hulk","","Sam Wilson, as Captain America, faces President Thaddeus Ross, who becomes the Red Hulk. Sam stops him. Sets up the Leader and Sam’s role going forward."],
+["tb","Thunderbolts*",2025,"m","e","bw,fatws,hawkeye","","Yelena, John Walker, Ghost, Bucky and Red Guardian are trapped by Valentina and team up to survive. They stop the Sentry (Bob) and are branded the New Avengers. Credits tease the Fantastic Four."]]],
+["Phase 6",[
+["f4","The Fantastic Four: First Steps",2025,"m","e","","","In a retro-futuristic alternate Earth, the Fantastic Four defend the planet from Galactus and the Silver Surfer. Franklin Richards is central. The post-credit scene reveals Doctor Doom. Connects to Doomsday."],
+["dba2","Daredevil: Born Again, Season 2",2026,"s","","dba1","","Continues Matt Murdock’s fight against Fisk’s rule over New York. I don’t have verified story details for this season, so check Disney+."],
+["bnd","Spider-Man: Brand New Day",2026,"m","e","nwh","spcl","Years after the spell, Peter still carries the weight of a sacrifice nobody else remembers, and the Punisher crosses his path. I don’t have a verified full plot, so check official sources for more."],
+["doom","Avengers: Doomsday",2026,"m","e","endgame,tb,f4,dp3,loki2","","Scheduled for December 2026. Announced casting suggests it brings together the Avengers, Fantastic Four, X-Men, Thunderbolts* and Doctor Doom around the multiverse. Its connections here are my best guess and may change."]]],
+["Optional background",[
+["spcl","Spider-Man films (Raimi and Garfield)","2002–2014","m","o","","","Sam Raimi’s trilogy follows Tobey Maguire’s Peter against the Green Goblin, Doc Ock and Sandman. The Amazing Spider-Man films follow Andrew Garfield’s Peter against the Lizard and Electro, and Gwen Stacy dies. Their villains return in No Way Home."],
+["xmen","Fox X-Men and Deadpool films","2000–2018","m","o","","","Mutants led by Professor X and Magneto, Wolverine’s story in Logan, and Deadpool’s origin and found family. Deadpool & Wolverine draws on them heavily."],
+["nfdd","Netflix Daredevil (3 seasons)","2015–2018","s","o","","","Matt Murdock’s vigilante start, his rivalry with Kingpin, and The Punisher. Born Again continues these characters and events."]]]
+];
+var RATE={im1:7.9,hulk:6.6,im2:6.9,thor:7.0,cap1:6.9,av1:8.0,im3:7.1,tdw:6.8,tws:7.7,gotg1:8.0,aou:7.3,antman:7.2,cw:7.8,ds1:7.5,gotg2:7.6,smhc:7.4,rag:7.9,bp:7.3,iw:8.4,antman2:7.0,cm:6.8,endgame:8.4,smffh:7.4,wv:7.9,fatws:7.1,loki1:8.2,bw:6.7,shangchi:7.4,eternals:6.3,nwh:8.2,hawkeye:7.5,mom:6.9,msm:6.3,gotg3:7.9,loki2:8.2,marvels:5.5,dp3:7.5,dba1:8.1,bnw:5.6,tb:7.1,f4:6.8,dba2:8.1,bnd:8.1};
+var KEY="mcu-rel-v1",S={},fresh=true,filter="all";
+var PRE="im1,hulk,im2,thor,cap1,av1,im3,tdw,tws,gotg1,aou,antman,cw,ds1,gotg2,smhc,rag,bp,iw,antman2,cm,endgame,smffh,bw,shangchi,eternals".split(",");
+try{var raw=localStorage.getItem(KEY);if(raw!==null){S=JSON.parse(raw)||{};fresh=false}}catch(e){}
+if(fresh)PRE.forEach(function(i){S[i]="w"});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var T={},O=[],deps={};
+P.forEach(function(p){p[1].forEach(function(r){var o={id:r[0],t:r[1],y:r[2],k:r[3],f:r[4],pr:r[5]?r[5].split(","):[],rec:r[6],rc:r[7]};o.r=RATE[o.id]||null;T[o.id]=o;O.push(o)})});
+O.forEach(function(o){o.pr.forEach(function(p){(deps[p]=deps[p]||[]).push(o.id)})});
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function nm(id){return (T[id].k==="s"?"📺 ":"")+T[id].t}
+function unres(id){return T[id].pr.filter(function(p){return !S[p]})}
+function locked(id){return !S[id]&&unres(id).length>0}
+function allDeps(id,seen){(deps[id]||[]).forEach(function(d){if(!seen[d]){seen[d]=1;allDeps(d,seen)}});return seen}
+function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("show")},2800)}
+var DL=document.getElementById("dlg");
+function openDlg(title,body,btns){
+  document.getElementById("dt").textContent=title;document.getElementById("db").innerHTML=body;
+  var bx=document.getElementById("dbtn");bx.innerHTML="";
+  btns.forEach(function(b){var e=document.createElement("button");e.textContent=b[0];e.className=b[1]||"";e.onclick=function(){DL.close();if(b[2])b[2]()};bx.appendChild(e)});
+  if(!DL.open)DL.showModal();
+}
+function names(ids,max){var a=ids.slice(0,max).map(function(i){return "<b>"+esc(nm(i))+"</b>"});var s=a.join(", ");if(ids.length>max)s+=" and "+(ids.length-max)+" more";return s}
+function showRecap(id){
+  var d=deps[id]||[];
+  openDlg("Recap: "+T[id].t,"<p>"+esc(T[id].rc)+"</p>"+(d.length?"<p class=sm>Later stories that build on this: "+names(d,6)+".</p>":"")+"<p class=sm>Recaps contain spoilers.</p>",[["Close","primary"]]);
+}
+function doSkip(id,offer){
+  S[id]="s";save();render();
+  if(offer)openDlg("Skipped: "+T[id].t,"<p>Want a short recap so you don’t lose the thread?</p>",[["No thanks"],["Read short recap","primary",function(){showRecap(id)}]]);
+  else toast("Skipped “"+T[id].t+"”");
+}
+function askSkip(id){
+  var d=deps[id]||[];
+  if(!d.length){doSkip(id,false);return}
+  var more=Object.keys(allDeps(id,{})).length-d.length;
+  openDlg("Skip “"+T[id].t+"”?","<p>This story is connected to: "+names(d,6)+(more>0?" (plus "+more+" further down the chain)":"")+".</p><p>If you skip it, you may have trouble following those stories.</p>",[["Watch it instead"],["Skip anyway","danger",function(){doSkip(id,true)}]]);
+}
+function unmark(id){
+  var blockers=(deps[id]||[]).filter(function(d){return S[d]});
+  if(blockers.length){toast("Unmark first: "+blockers.map(function(b){return T[b].t}).slice(0,3).join(", "));return}
+  delete S[id];save();render();
+}
+function watch(id){
+  if(locked(id)){toast("Locked. Watch or skip: "+unres(id).map(function(p){return T[p].t}).slice(0,3).join(", "));return}
+  S[id]="w";save();render();
+}
+document.getElementById("list").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||b.disabled)return;
+  var id=b.getAttribute("data-id"),a=b.getAttribute("data-a");
+  if(a==="w")watch(id);else if(a==="u")unmark(id);else if(a==="s")askSkip(id);else if(a==="r")showRecap(id);
+});
+var FL=[["all","All"],["avail","Available"],["lock","Locked"],["ess","⭐ Essentials"]];
+var fb=document.getElementById("flt");
+FL.forEach(function(f){var b=document.createElement("button");b.textContent=f[1];b.setAttribute("data-f",f[0]);b.onclick=function(){filter=f[0];render()};fb.appendChild(b)});
+function show(o){
+  var st=S[o.id],lk=locked(o.id);
+  if(filter==="avail")return !st&&!lk;
+  if(filter==="lock")return lk;
+  if(filter==="ess")return o.f==="e";
+  return true;
+}
+function card(o){
+  var st=S[o.id],lk=locked(o.id),cls=st==="w"?"w":st==="s"?"s":lk?"l":"a",ic=st==="w"?"✓":st==="s"?"⏭":lk?"🔒":"";
+  var h='<article class="card '+cls+'" id="c-'+o.id+'"><div class="ic">'+ic+'</div><div class="bd"><div class="tt">'+esc(nm(o.id))+'<span class="y">'+o.y+'</span>'+(o.r?'<span class="tag r">★ IMDb '+o.r.toFixed(1)+'</span>':o.id==="doom"?'<span class="tag">not yet rated</span>':'');
+  if(o.f==="e")h+='<span class="tag e">⭐ essential</span>';
+  if(o.f==="o")h+='<span class="tag">optional</span>';
+  if(st==="s")h+='<span class="tag">skipped</span>';
+  h+='</div>';
+  if(o.pr.length){h+='<div class="row">Builds on: ';o.pr.forEach(function(p){h+='<span class="chip '+(S[p]?"ok":"no")+'">'+esc(T[p].t)+(S[p]==="s"?" (skipped)":"")+'</span>'});h+='</div>'}
+  if(o.rec)h+='<div class="row">Helpful background: '+esc(T[o.rec].t)+'</div>';
+  var d=deps[o.id]||[];
+  if(d.length)h+='<div class="row">Needed for: '+d.slice(0,4).map(function(i){return esc(T[i].t)}).join(", ")+(d.length>4?" +"+(d.length-4)+" more":"")+'</div>';
+  if(lk)h+='<div class="row" style="color:var(--accent)">Locked. Watch or skip first: '+unres(o.id).map(function(p){return esc(T[p].t)}).join(", ")+'</div>';
+  h+='<div class="act">';
+  if(st==="w")h+='<button data-a="u" data-id="'+o.id+'">Unmark</button>';
+  else if(st==="s")h+='<button data-a="u" data-id="'+o.id+'">Undo skip</button>';
+  else h+='<button class="primary" data-a="w" data-id="'+o.id+'"'+(lk?" disabled":"")+'>Mark watched</button><button data-a="s" data-id="'+o.id+'">Skip</button>';
+  h+='<button data-a="r" data-id="'+o.id+'">'+(st==="s"?"Read recap":"Recap")+'</button></div></div></article>';
+  return h;
+}
+function render(){
+  var h="",w=0,s=0,tot=0,nx=null;
+  O.forEach(function(o){if(o.f!=="o"){tot++;if(S[o.id]==="w")w++;if(S[o.id]==="s")s++;if(!nx&&!S[o.id]&&!locked(o.id))nx=o}});
+  P.forEach(function(p){var c="";p[1].forEach(function(r){var o=T[r[0]];if(show(o))c+=card(o)});if(c)h+="<h2>"+p[0]+"</h2>"+c});
+  document.getElementById("list").innerHTML=h||'<p class="sm">Nothing matches this filter.</p>';
+  document.getElementById("bw").style.width=(tot?w/tot*100:0)+"%";
+  document.getElementById("bs").style.width=(tot?s/tot*100:0)+"%";
+  document.getElementById("c1").textContent=w+" watched · "+s+" skipped · "+(tot-w-s)+" remaining";
+  document.getElementById("c2").textContent=Math.round(tot?(w+s)/tot*100:0)+"% done";
+  var nb=document.getElementById("next");
+  nb.innerHTML=nx?'<div class="next"><span>Next up: <b>'+esc(nm(nx.id))+'</b></span><button data-go="'+nx.id+'">Go</button></div>':'<div class="next">You’re all caught up on the main list 🎉</div>';
+  var gb=nb.querySelector("button");if(gb)gb.onclick=function(){var el=document.getElementById("c-"+nx.id);if(el)el.scrollIntoView({behavior:"smooth",block:"center"});else{filter="all";render()}};
+  fb.querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-f")===filter)});
+}
+document.getElementById("reset").onclick=function(){
+  openDlg("Reset progress?","<p>Choose how to reset your progress.</p>",[["Cancel"],["Restore starting progress","",function(){S={};PRE.forEach(function(i){S[i]="w"});save();render();toast("Progress restored")}],["Clear everything","danger",function(){S={};save();render();toast("All progress cleared")}]]);
+};
+if(fresh)save();
+render();
+</script>
+</body>
+</html>
