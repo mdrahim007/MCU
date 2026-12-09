@@ -4,76 +4,163 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MCU Story Tracker</title>
+<meta name="claude:search" content="A free fan-made checklist for watching the Marvel Cinematic Universe in a sensible order. Each movie or series unlocks once the stories it builds on are watched or skipped, with spoiler-safe recaps, IMDb ratings, runtimes, a story-connection map and progress saved in your browser. Similar to an MCU watch order guide or timeline tracker.">
+<meta name="description" content="Track your MCU watch order. Titles unlock when the stories they depend on are watched or skipped, with recaps, IMDb ratings, runtimes and a story map.">
+<meta property="og:title" content="MCU Story Tracker">
+<meta property="og:description" content="A story-connected MCU watch checklist with locks, skip recaps, ratings and a connection map.">
 <style>
-:root{--bg:#f7f5f2;--card:#fff;--text:#1d1b19;--muted:#6b6560;--line:#e5e0d9;--accent:#d62828;--ok:#23995a;--warn:#c77d00;--lock:#9a948d;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121110;--card:#1e1c1a;--text:#f3eee8;--muted:#a39b93;--line:#34302c;--accent:#ff5a5a;--ok:#4cc585;--warn:#f0a93a;--lock:#7d776f;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121110;--card:#1e1c1a;--text:#f3eee8;--muted:#a39b93;--line:#34302c;--accent:#ff5a5a;--ok:#4cc585;--warn:#f0a93a;--lock:#7d776f;color-scheme:dark}
+:root{--bg:#f7f5f2;--card:#fff;--text:#1d1b19;--muted:#6b6560;--line:#e5e0d9;--accent:#d62828;--ok:#1f8f52;--warn:#b86e00;--lock:#9a948d;--up:#2f6fed;--dn:#9b51e0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121110;--card:#1e1c1a;--text:#f3eee8;--muted:#a39b93;--line:#34302c;--accent:#ff6b6b;--ok:#4cc585;--warn:#f0a93a;--lock:#8a847c;--up:#78a6ff;--dn:#c58cff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121110;--card:#1e1c1a;--text:#f3eee8;--muted:#a39b93;--line:#34302c;--accent:#ff6b6b;--ok:#4cc585;--warn:#f0a93a;--lock:#8a847c;--up:#78a6ff;--dn:#c58cff;color-scheme:dark}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html{scroll-padding-top:150px}
+html{scroll-padding-top:110px}
 *,*::before,*::after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:760px;margin:0 auto;padding:18px 14px 56px}
-h1{margin:0;font-size:1.65rem;letter-spacing:-.02em}
-.sub{color:var(--muted);margin:2px 0 12px;font-size:.92rem}
-.top{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0 10px;z-index:5}
-.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;display:flex}
-.bar i{display:block;height:100%;transition:width .25s}
-#bw{background:var(--ok)}#bs{background:var(--warn)}
-.stats{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin-top:6px;gap:8px;flex-wrap:wrap}
-.ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-button{font:inherit;font-size:.82rem;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+main{max-width:900px;margin:0 auto;padding:16px 14px 40px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{font-size:.84rem;min-height:36px;padding:6px 13px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.on,button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 button.danger{border-color:var(--warn);color:var(--warn)}
-.next{background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:.92rem;display:flex;justify-content:space-between;gap:10px;align-items:center}
-h2{margin:22px 2px 8px;font-size:.95rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
-.card{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
-.card.l{opacity:.78}
-.ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:.9rem;border:2px solid var(--line);color:var(--muted)}
+:focus-visible{outline:3px solid var(--up);outline-offset:2px}
+@media (pointer:coarse){button{min-height:44px}}
+.banner{position:relative;overflow:hidden;border-radius:18px;padding:22px 18px;margin:0 0 12px;color:#fff;background:linear-gradient(135deg,#7d0f17 0%,#d62828 48%,#1b2a4a 100%);box-shadow:0 6px 24px rgba(0,0,0,.2)}
+.banner>svg{position:absolute;right:-8px;top:0;height:100%;width:62%;opacity:.4;pointer-events:none}
+.bin{position:relative;display:flex;gap:14px;align-items:center;justify-content:space-between}
+.k{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;opacity:.88}
+.banner h1{font-size:clamp(1.7rem,7vw,2.5rem);margin:4px 0 8px;line-height:1.05;letter-spacing:-.02em}
+.banner p{margin:0;max-width:26em;opacity:.93;font-size:.93rem}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.pills span{font-size:.74rem;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3)}
+.ring{position:relative;width:84px;height:84px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}
+.ring .bgc{stroke:rgba(255,255,255,.25)}
+.ring .fg{stroke:#fff;stroke-linecap:round;stroke-dasharray:213.6;stroke-dashoffset:213.6;transition:stroke-dashoffset .5s}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:1.15rem}
+@media (max-width:480px){.ring{width:68px;height:68px}.ring b{font-size:.95rem}}
+.top{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;z-index:6}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%;transition:width .3s}
+#bw{background:var(--ok)}#bs{background:var(--warn)}
+.stats{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-top:6px;gap:8px;flex-wrap:wrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 4px}
+.tools input[type=search],.tools select{min-height:38px;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.tools input[type=search]{flex:1;min-width:150px}
+.seg{display:inline-flex}
+.seg button:first-child{border-radius:99px 0 0 99px}
+.seg button:last-child{border-radius:0 99px 99px 0;margin-left:-1px}
+.fbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+@media (max-width:640px){
+ main{padding-bottom:96px}
+ .fbar{position:fixed;left:0;right:0;bottom:0;margin:0;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:30}
+ #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+}
+.next{background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:.92rem;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.selbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.84rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0}
+.lg{font-size:.74rem;padding:1px 8px;border-radius:99px;border:1px solid}
+.lg.up{color:var(--up)}.lg.dn{color:var(--dn)}
+h2{margin:18px 0 6px;font-size:.9rem}
+.ph{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border-radius:12px;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;padding:8px 4px;border-radius:0}
+.pc{margin-left:auto;font-weight:400;text-transform:none;letter-spacing:0}
+.chev{transition:transform .15s;color:var(--muted)}
+[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:14px;margin:7px 0;overflow:hidden}
+.card.w{border-left-color:var(--ok)}.card.s{border-left-color:var(--warn)}
+.card.up{border-left-color:var(--up);box-shadow:0 0 0 1px var(--up)}
+.card.dn{border-left-color:var(--dn);box-shadow:0 0 0 1px var(--dn)}
+.card.cur{box-shadow:0 0 0 2px var(--accent)}
+.card.dim{opacity:.4}
+.hd{display:flex;align-items:center;gap:6px;padding:6px 10px 6px 6px}
+.ic{width:38px;height:38px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;flex:none;border:2px solid var(--line);color:var(--muted);background:transparent}
 .w .ic{background:var(--ok);border-color:var(--ok);color:#fff}
 .s .ic{background:var(--warn);border-color:var(--warn);color:#fff}
 .l .ic{border-style:dashed}
-.bd{flex:1;min-width:0}
-.tt{font-weight:600}
+.ttl{flex:1;min-width:0;text-align:left;border:0;background:transparent;border-radius:8px;padding:4px 6px;min-height:40px;display:block}
+.tt{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .w .tt{color:var(--muted)}
-.y{color:var(--muted);font-weight:400;font-size:.85rem;margin-left:4px}
-.tag{font-size:.68rem;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin-left:5px;white-space:nowrap;font-weight:400}
-.tag.e{border-color:var(--accent);color:var(--accent)}
-.tag.r{border-color:var(--warn);color:var(--warn)}
-.row{font-size:.8rem;color:var(--muted);margin-top:6px}
-.chip{display:inline-block;font-size:.74rem;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin:2px 3px 2px 0}
+.meta{display:block;font-size:.76rem;color:var(--muted);font-weight:400}
+.rt{font-size:.8rem;color:var(--warn);white-space:nowrap}
+.bd{padding:2px 14px 14px 14px;border-top:1px solid var(--line)}
+.row{font-size:.8rem;color:var(--muted);margin-top:8px}
+.chip{display:inline-block;font-size:.76rem;padding:2px 9px;min-height:0;margin:2px 4px 2px 0;border-radius:99px}
 .chip.ok{border-color:var(--ok);color:var(--ok)}
 .chip.no{border-color:var(--accent);color:var(--accent)}
+.chip.pl{color:var(--muted)}
+.lk{color:var(--accent)}
+.rcp{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;cursor:pointer;font-size:.9rem;position:relative}
+.rcp .rct{filter:blur(6px);user-select:none;display:block}
+.rcp .rcl{position:absolute;inset:0;display:grid;place-items:center;font-size:.8rem;color:var(--muted);font-weight:600}
+.rcp.rev .rct{filter:none;user-select:text}.rcp.rev .rcl{display:none}
 .act{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-dialog{max-width:480px;width:calc(100% - 28px);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);padding:18px}
+textarea{width:100%;margin-top:10px;min-height:56px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);resize:vertical;font-size:.88rem}
+.mapwrap{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;max-width:100%}
+.mapwrap svg{display:block}
+.edge{fill:none;stroke:var(--line);stroke-width:1.4}
+.edge.hi{stroke:var(--accent);stroke-width:2}
+.nd{cursor:pointer}
+.nd circle{stroke-width:2}
+.nd.nw circle.d{fill:var(--ok);stroke:var(--ok)}
+.nd.ns circle.d{fill:var(--warn);stroke:var(--warn)}
+.nd.nl circle.d{fill:var(--card);stroke:var(--lock);stroke-dasharray:3 2}
+.nd.na circle.d{fill:var(--card);stroke:var(--accent)}
+.nd.cur circle.d{stroke:var(--text);stroke-width:3.5}
+.nd.dim,.edge.dim{opacity:.18}
+.nd text{font-size:11px;fill:var(--text);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.cap{margin-top:10px;font-size:.9rem}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:.76rem;color:var(--muted);margin:8px 2px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;border:2px solid}
+dialog{max-width:520px;width:calc(100% - 28px);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog h3{margin:0 0 8px;font-size:1.1rem}
 dialog p{margin:8px 0}
-.sm{font-size:.8rem;color:var(--muted)}
+.sm{font-size:.78rem;color:var(--muted)}
 .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:.85rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:20}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:.85rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:40}
 #toast.show{opacity:1}
+footer{margin-top:28px}
 .hide{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <main>
+<header class="banner">
+<svg viewBox="0 0 320 170" aria-hidden="true" fill="none" stroke="#fff" stroke-width="1.6"><path d="M20 130 L80 80 L140 110 L200 50 L260 90 L300 30 M80 80 L110 25 L200 50 M140 110 L180 150 L260 90 M200 50 L240 15" opacity=".6"/><g fill="#fff" stroke="none"><circle cx="20" cy="130" r="5" opacity=".7"/><circle cx="80" cy="80" r="7"/><circle cx="140" cy="110" r="5" opacity=".7"/><circle cx="200" cy="50" r="9"/><circle cx="260" cy="90" r="6" opacity=".8"/><circle cx="300" cy="30" r="5" opacity=".7"/><circle cx="110" cy="25" r="4" opacity=".6"/><circle cx="180" cy="150" r="4" opacity=".6"/><circle cx="240" cy="15" r="4" opacity=".6"/></g></svg>
+<div class="bin">
+<div>
+<div class="k">Live-action · Story-connected</div>
 <h1>MCU Story Tracker</h1>
-<p class="sub">Live-action only · a title unlocks when the stories it builds on are watched or skipped</p>
+<p>Watch in an order that makes sense. Every title unlocks when the stories it builds on are watched or skipped.</p>
+</div>
+<div class="ring" role="img" aria-label="Overall progress"><svg viewBox="0 0 84 84"><circle class="bgc" cx="42" cy="42" r="34"/><circle class="fg" id="rfg" cx="42" cy="42" r="34"/></svg><b id="rp">0%</b></div>
+</div>
+<div class="pills"><span>🔒 Story locks</span><span>⏭ Skip with recap</span><span>🗺 Story map</span><span>★ IMDb ratings</span></div>
+</header>
+<noscript><p>This tracker needs JavaScript to run.</p></noscript>
 <div class="top">
 <div class="bar"><i id="bw"></i><i id="bs"></i></div>
 <div class="stats"><span id="c1"></span><span id="c2"></span></div>
-<div class="ctl" id="flt"></div>
 </div>
+<div class="tools">
+<input type="search" id="q" placeholder="Search titles" aria-label="Search titles">
+<select id="sort" aria-label="Sort"><option value="order">Story order</option><option value="rating">Highest rated</option><option value="time">Shortest first</option></select>
+<div class="seg"><button id="tl" class="on">List</button><button id="tm">Story map</button></div>
+<button id="th" aria-label="Toggle light or dark theme">🌓</button>
+</div>
+<div class="fbar" id="flt" role="group" aria-label="Filters"></div>
 <div id="next"></div>
 <div id="list"></div>
-<p class="sm" style="margin-top:24px">IMDb user ratings, rounded to one decimal. Movie scores come from a January 2026 snapshot (Spider-Man: Brand New Day from mid-2026) and shift over time. Series scores cover the whole show, so Loki’s two seasons and Daredevil: Born Again’s two seasons share one score. Avengers: Doomsday isn’t released yet. The optional background collections have no single rating.</p>
-<div class="ctl" style="margin-top:12px"><button id="reset">Reset progress</button></div>
+<div id="mapv" class="hide"></div>
+<div class="tools" style="margin-top:22px"><button id="wub">Mark what I’ve watched</button><button id="exp">Copy my progress</button><button id="imp">Import progress</button><button id="reset">Reset</button></div>
+<footer class="sm">
+<p>Fan-made and unofficial. Not affiliated with, endorsed by or sponsored by Marvel, Disney or IMDb. Recaps contain spoilers and are written in short summary form. Last reviewed: December 2026.</p>
+<p>Ratings are IMDb user scores, rounded to one decimal. Movie scores come from a January 2026 snapshot (Spider-Man: Brand New Day from mid-2026) and change over time. Series scores cover the whole show, so Loki’s two seasons and Daredevil: Born Again’s two seasons share one score. Runtimes are approximate (series are estimated from episode counts) and left out for titles without a confirmed length. Your progress and notes are stored only in this browser.</p>
+</footer>
 </main>
 <dialog id="dlg"><h3 id="dt"></h3><div id="db"></div><div class="btns" id="dbtn"></div></dialog>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
-// row: id, title, year, kind(m/s), flag(e=essential, o=optional), needs, helpful, recap
 var P=[
 ["Phase 1",[
 ["im1","Iron Man",2008,"m","e","","","Billionaire Tony Stark is captured, builds the first Iron Man suit to escape, and turns from arms dealer to hero. He ends by announcing he is Iron Man. Introduces S.H.I.E.L.D. and the Avengers Initiative."],
@@ -131,19 +218,25 @@ var P=[
 ["nfdd","Netflix Daredevil (3 seasons)","2015–2018","s","o","","","Matt Murdock’s vigilante start, his rivalry with Kingpin, and The Punisher. Born Again continues these characters and events."]]]
 ];
 var RATE={im1:7.9,hulk:6.6,im2:6.9,thor:7.0,cap1:6.9,av1:8.0,im3:7.1,tdw:6.8,tws:7.7,gotg1:8.0,aou:7.3,antman:7.2,cw:7.8,ds1:7.5,gotg2:7.6,smhc:7.4,rag:7.9,bp:7.3,iw:8.4,antman2:7.0,cm:6.8,endgame:8.4,smffh:7.4,wv:7.9,fatws:7.1,loki1:8.2,bw:6.7,shangchi:7.4,eternals:6.3,nwh:8.2,hawkeye:7.5,mom:6.9,msm:6.3,gotg3:7.9,loki2:8.2,marvels:5.5,dp3:7.5,dba1:8.1,bnw:5.6,tb:7.1,f4:6.8,dba2:8.1,bnd:8.1};
-var KEY="mcu-rel-v1",S={},fresh=true,filter="all";
-var PRE="im1,hulk,im2,thor,cap1,av1,im3,tdw,tws,gotg1,aou,antman,cw,ds1,gotg2,smhc,rag,bp,iw,antman2,cm,endgame,smffh,bw,shangchi,eternals".split(",");
+
+var RT={im1:126,hulk:112,im2:124,thor:115,cap1:124,av1:143,im3:130,tdw:112,tws:136,gotg1:121,aou:141,antman:117,cw:147,ds1:115,gotg2:136,smhc:133,rag:130,bp:134,iw:149,antman2:118,cm:124,endgame:181,smffh:129,wv:315,fatws:300,loki1:280,bw:134,shangchi:132,eternals:156,nwh:148,hawkeye:270,mom:126,msm:240,gotg3:150,loki2:290,marvels:105,dp3:128,dba1:450,bnw:118,tb:126,f4:115,dba2:400};
+var KEY="mcu-rel-v1",UK="mcu-ui-v1",S={},fresh=true,filter="all",sort="order",q="",view="list",sel=null,X={},R={},N={},PC={},prevDone=null,prevAll=false,xcode="",WD=false;
+var PRE=[];
 try{var raw=localStorage.getItem(KEY);if(raw!==null){S=JSON.parse(raw)||{};fresh=false}}catch(e){}
+try{var u=JSON.parse(localStorage.getItem(UK)||"{}")||{};N=u.n||{};PC=u.pc||{};WD=!!u.wd;if(u.th)document.documentElement.setAttribute("data-theme",u.th)}catch(e){}
 if(fresh)PRE.forEach(function(i){S[i]="w"});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function saveUI(){try{localStorage.setItem(UK,JSON.stringify({n:N,pc:PC,wd:WD,th:document.documentElement.getAttribute("data-theme")||""}))}catch(e){}}
 var T={},O=[],deps={};
-P.forEach(function(p){p[1].forEach(function(r){var o={id:r[0],t:r[1],y:r[2],k:r[3],f:r[4],pr:r[5]?r[5].split(","):[],rec:r[6],rc:r[7]};o.r=RATE[o.id]||null;T[o.id]=o;O.push(o)})});
-O.forEach(function(o){o.pr.forEach(function(p){(deps[p]=deps[p]||[]).push(o.id)})});
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+P.forEach(function(p,pi){p[1].forEach(function(r){var o={id:r[0],t:r[1],y:r[2],k:r[3],f:r[4],pr:r[5]?r[5].split(","):[],rec:r[6],rc:r[7],pi:pi};o.r=RATE[o.id]||null;o.m=RT[o.id]||null;T[o.id]=o;O.push(o)})});
+O.forEach(function(o,i){o.ix=i;o.pr.forEach(function(p){(deps[p]=deps[p]||[]).push(o.id)})});
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
 function nm(id){return (T[id].k==="s"?"📺 ":"")+T[id].t}
 function unres(id){return T[id].pr.filter(function(p){return !S[p]})}
 function locked(id){return !S[id]&&unres(id).length>0}
 function allDeps(id,seen){(deps[id]||[]).forEach(function(d){if(!seen[d]){seen[d]=1;allDeps(d,seen)}});return seen}
+function ups(id,seen){T[id].pr.forEach(function(p){if(!seen[p]){seen[p]=1;ups(p,seen)}});return seen}
+function fmt(m){var h=Math.floor(m/60),r=m%60;return h?h+"h"+(r?" "+r+"m":""):r+"m"}
 function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("show")},2800)}
 var DL=document.getElementById("dlg");
 function openDlg(title,body,btns){
@@ -152,10 +245,10 @@ function openDlg(title,body,btns){
   btns.forEach(function(b){var e=document.createElement("button");e.textContent=b[0];e.className=b[1]||"";e.onclick=function(){DL.close();if(b[2])b[2]()};bx.appendChild(e)});
   if(!DL.open)DL.showModal();
 }
-function names(ids,max){var a=ids.slice(0,max).map(function(i){return "<b>"+esc(nm(i))+"</b>"});var s=a.join(", ");if(ids.length>max)s+=" and "+(ids.length-max)+" more";return s}
+function names(ids,max){var s=ids.slice(0,max).map(function(i){return "<b>"+esc(nm(i))+"</b>"}).join(", ");if(ids.length>max)s+=" and "+(ids.length-max)+" more";return s}
 function showRecap(id){
   var d=deps[id]||[];
-  openDlg("Recap: "+T[id].t,"<p>"+esc(T[id].rc)+"</p>"+(d.length?"<p class=sm>Later stories that build on this: "+names(d,6)+".</p>":"")+"<p class=sm>Recaps contain spoilers.</p>",[["Close","primary"]]);
+  openDlg("Recap: "+T[id].t,"<p>"+esc(T[id].rc)+"</p>"+(d.length?"<p class=sm>Later stories that build on this: "+names(d,6)+".</p>":"")+"<p class=sm>Contains spoilers.</p>",[["Close","primary"]]);
 }
 function doSkip(id,offer){
   S[id]="s";save();render();
@@ -169,64 +262,178 @@ function askSkip(id){
   openDlg("Skip “"+T[id].t+"”?","<p>This story is connected to: "+names(d,6)+(more>0?" (plus "+more+" further down the chain)":"")+".</p><p>If you skip it, you may have trouble following those stories.</p>",[["Watch it instead"],["Skip anyway","danger",function(){doSkip(id,true)}]]);
 }
 function unmark(id){
-  var blockers=(deps[id]||[]).filter(function(d){return S[d]});
-  if(blockers.length){toast("Unmark first: "+blockers.map(function(b){return T[b].t}).slice(0,3).join(", "));return}
+  var b=(deps[id]||[]).filter(function(d){return S[d]});
+  if(b.length){toast("Unmark first: "+b.map(function(x){return T[x].t}).slice(0,3).join(", "));return}
   delete S[id];save();render();
 }
 function watch(id){
   if(locked(id)){toast("Locked. Watch or skip: "+unres(id).map(function(p){return T[p].t}).slice(0,3).join(", "));return}
   S[id]="w";save();render();
 }
-document.getElementById("list").addEventListener("click",function(e){
-  var b=e.target.closest("button");if(!b||b.disabled)return;
-  var id=b.getAttribute("data-id"),a=b.getAttribute("data-a");
-  if(a==="w")watch(id);else if(a==="u")unmark(id);else if(a==="s")askSkip(id);else if(a==="r")showRecap(id);
-});
-var FL=[["all","All"],["avail","Available"],["lock","Locked"],["ess","⭐ Essentials"]];
-var fb=document.getElementById("flt");
-FL.forEach(function(f){var b=document.createElement("button");b.textContent=f[1];b.setAttribute("data-f",f[0]);b.onclick=function(){filter=f[0];render()};fb.appendChild(b)});
-function show(o){
+function goto(id){
+  filter="all";q="";sort="order";view="list";X[id]=true;sel=id;PC[T[id].pi]=false;
+  document.getElementById("q").value="";document.getElementById("sort").value="order";
+  render();var el=document.getElementById("c-"+id);if(el)el.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function vis(o){
   var st=S[o.id],lk=locked(o.id);
+  if(q&&o.t.toLowerCase().indexOf(q)<0)return false;
   if(filter==="avail")return !st&&!lk;
   if(filter==="lock")return lk;
   if(filter==="ess")return o.f==="e";
   return true;
 }
-function card(o){
-  var st=S[o.id],lk=locked(o.id),cls=st==="w"?"w":st==="s"?"s":lk?"l":"a",ic=st==="w"?"✓":st==="s"?"⏭":lk?"🔒":"";
-  var h='<article class="card '+cls+'" id="c-'+o.id+'"><div class="ic">'+ic+'</div><div class="bd"><div class="tt">'+esc(nm(o.id))+'<span class="y">'+o.y+'</span>'+(o.r?'<span class="tag r">★ IMDb '+o.r.toFixed(1)+'</span>':o.id==="doom"?'<span class="tag">not yet rated</span>':'');
-  if(o.f==="e")h+='<span class="tag e">⭐ essential</span>';
-  if(o.f==="o")h+='<span class="tag">optional</span>';
-  if(st==="s")h+='<span class="tag">skipped</span>';
-  h+='</div>';
-  if(o.pr.length){h+='<div class="row">Builds on: ';o.pr.forEach(function(p){h+='<span class="chip '+(S[p]?"ok":"no")+'">'+esc(T[p].t)+(S[p]==="s"?" (skipped)":"")+'</span>'});h+='</div>'}
-  if(o.rec)h+='<div class="row">Helpful background: '+esc(T[o.rec].t)+'</div>';
-  var d=deps[o.id]||[];
-  if(d.length)h+='<div class="row">Needed for: '+d.slice(0,4).map(function(i){return esc(T[i].t)}).join(", ")+(d.length>4?" +"+(d.length-4)+" more":"")+'</div>';
-  if(lk)h+='<div class="row" style="color:var(--accent)">Locked. Watch or skip first: '+unres(o.id).map(function(p){return esc(T[p].t)}).join(", ")+'</div>';
-  h+='<div class="act">';
-  if(st==="w")h+='<button data-a="u" data-id="'+o.id+'">Unmark</button>';
-  else if(st==="s")h+='<button data-a="u" data-id="'+o.id+'">Undo skip</button>';
-  else h+='<button class="primary" data-a="w" data-id="'+o.id+'"'+(lk?" disabled":"")+'>Mark watched</button><button data-a="s" data-id="'+o.id+'">Skip</button>';
-  h+='<button data-a="r" data-id="'+o.id+'">'+(st==="s"?"Read recap":"Recap")+'</button></div></div></article>';
-  return h;
+function phaseCollapsed(p,i){
+  if(q||filter!=="all")return false;
+  if(PC[i]!==undefined)return PC[i];
+  return p[0]!=="Optional background"&&p[1].every(function(r){return S[r[0]]});
+}
+function card(o,rel){
+  var id=o.id,st=S[id],lk=locked(id),cls=st==="w"?"w":st==="s"?"s":lk?"l":"a",ic=st==="w"?"✓":st==="s"?"⏭":lk?"🔒":"○",open=!!X[id];
+  var c="card "+cls+(sel===id?" cur":"");
+  if(sel&&sel!==id)c+=rel.up[id]?" up":rel.dn[id]?" dn":" dim";
+  var lbl=st?"Unmark "+o.t:lk?o.t+" is locked":"Mark "+o.t+" watched";
+  var meta=[o.y];if(o.m)meta.push((o.k==="s"?"≈ ":"")+fmt(o.m));
+  if(o.f==="e")meta.push("⭐ essential");if(o.f==="o")meta.push("optional");if(st==="s")meta.push("skipped");
+  var h='<article class="'+c+'" id="c-'+id+'"><div class="hd"><button class="ic" data-a="q" data-id="'+id+'" aria-label="'+esc(lbl)+'">'+ic+'</button>'+
+   '<button class="ttl" data-a="t" data-id="'+id+'" aria-expanded="'+open+'"><span class="tt">'+esc(nm(id))+'</span><span class="meta">'+meta.join(" · ")+'</span></button>'+
+   (o.r?'<span class="rt" title="IMDb user rating">★ '+o.r.toFixed(1)+'</span>':id==="doom"?'<span class="sm">not yet rated</span>':'')+
+   '<span class="chev" aria-hidden="true">▾</span></div>';
+  if(open){
+    h+='<div class="bd">';
+    if(o.pr.length){h+='<div class="row">Builds on: ';o.pr.forEach(function(p){h+='<button class="chip '+(S[p]?"ok":"no")+'" data-a="g" data-id="'+p+'">'+esc(T[p].t)+(S[p]==="s"?" (skipped)":"")+'</button>'});h+='</div>'}
+    var d=deps[id]||[];
+    if(d.length){h+='<div class="row">Needed for: ';d.forEach(function(x){h+='<button class="chip pl" data-a="g" data-id="'+x+'">'+esc(T[x].t)+'</button>'});h+='</div>'}
+    if(o.rec)h+='<div class="row">Helpful background: <button class="chip pl" data-a="g" data-id="'+o.rec+'">'+esc(T[o.rec].t)+'</button></div>';
+    if(lk)h+='<div class="row lk">Locked. Watch or skip first: '+unres(id).map(function(p){return esc(T[p].t)}).join(", ")+'</div>';
+    h+='<div class="rcp'+(R[id]?" rev":"")+'" data-a="rv" data-id="'+id+'" role="button" tabindex="0"><span class="rcl">Tap to reveal recap (spoilers)</span><span class="rct">'+esc(o.rc)+'</span></div>';
+    h+='<div class="act">';
+    if(st==="w")h+='<button data-a="u" data-id="'+id+'">Unmark</button>';
+    else if(st==="s")h+='<button data-a="u" data-id="'+id+'">Undo skip</button>';
+    else h+='<button class="primary" data-a="w" data-id="'+id+'"'+(lk?" disabled":"")+'>Mark watched</button><button data-a="s" data-id="'+id+'">Skip</button><button data-a="ut" data-id="'+id+'">Mark all up to here</button>';
+    h+='</div><textarea data-id="'+id+'" placeholder="Your notes" aria-label="Notes for '+esc(o.t)+'">'+esc(N[id]||"")+'</textarea></div>';
+  }
+  return h+'</article>';
+}
+function relSets(){var up={},dn={};if(sel){up=ups(sel,{});dn=allDeps(sel,{})}return {up:up,dn:dn}}
+function renderList(){
+  var rel=relSets(),h="";
+  if(sel)h+='<div class="selbar">Connections for <b>'+esc(nm(sel))+'</b><span class="lg up">builds on</span><span class="lg dn">builds on it</span><button data-a="cl">Clear</button></div>';
+  if(sort==="order"){
+    P.forEach(function(p,i){
+      var items=p[1].filter(function(r){return vis(T[r[0]])});if(!items.length)return;
+      var dn=p[1].filter(function(r){return S[r[0]]}).length,col=phaseCollapsed(p,i);
+      h+='<h2><button class="ph" data-a="ph" data-p="'+i+'" aria-expanded="'+!col+'"><span>'+p[0]+'</span><span class="pc">'+dn+"/"+p[1].length+(dn===p[1].length?" ✓":"")+'</span><span class="chev" aria-hidden="true">▾</span></button></h2>';
+      if(!col)items.forEach(function(r){h+=card(T[r[0]],rel)});
+    });
+  }else{
+    var arr=O.filter(vis);
+    arr.sort(function(a,b){return sort==="rating"?(b.r||0)-(a.r||0)||a.ix-b.ix:(a.m||9999)-(b.m||9999)||a.ix-b.ix});
+    h+='<h2><span class="sm">Sorted by '+(sort==="rating"?"IMDb rating":"runtime")+'</span></h2>';
+    arr.forEach(function(o){h+=card(o,rel)});
+  }
+  document.getElementById("list").innerHTML=h||'<p class="sm">Nothing matches.</p>';
+}
+function renderMap(){
+  var M=O.filter(function(o){return o.f!=="o"}),lay={};
+  function dep(id){if(lay[id]!==undefined)return lay[id];var m=0;T[id].pr.forEach(function(p){if(T[p].f!=="o")m=Math.max(m,dep(p)+1)});return lay[id]=m}
+  M.forEach(function(o){dep(o.id)});
+  var cols=[],mx=0;M.forEach(function(o){(cols[lay[o.id]]=cols[lay[o.id]]||[]).push(o.id)});
+  cols.forEach(function(c){mx=Math.max(mx,c.length)});
+  var CW=82,CH=34,W=cols.length*CW+130,H=mx*CH+40,pos={};
+  cols.forEach(function(c,i){c.forEach(function(id,j){pos[id]=[28+i*CW,(H-c.length*CH)/2+j*CH+CH/2]})});
+  var rel=relSets(),hi=function(id){return !sel||id===sel||rel.up[id]||rel.dn[id]};
+  var s='<div class="mapwrap"><svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="group" aria-label="Story connection map">';
+  M.forEach(function(o){o.pr.forEach(function(p){if(!pos[p])return;var a=pos[p],b=pos[o.id],on=sel&&hi(p)&&hi(o.id);
+    s+='<path class="edge'+(on?" hi":sel?" dim":"")+'" d="M'+a[0]+" "+a[1]+" C"+(a[0]+36)+" "+a[1]+","+(b[0]-36)+" "+b[1]+","+b[0]+" "+b[1]+'"/>'})});
+  M.forEach(function(o){var st=S[o.id],k=st==="w"?"nw":st==="s"?"ns":locked(o.id)?"nl":"na",p=pos[o.id];
+    s+='<g class="nd '+k+(sel===o.id?" cur":"")+(sel&&!hi(o.id)?" dim":"")+'" data-a="mn" data-id="'+o.id+'" tabindex="0" role="button" aria-label="'+esc(o.t)+'"><title>'+esc(o.t)+'</title><circle cx="'+p[0]+'" cy="'+p[1]+'" r="15" fill="transparent" stroke="none"/><circle class="d" cx="'+p[0]+'" cy="'+p[1]+'" r="9"/>'+(sel&&hi(o.id)?'<text x="'+(p[0]+13)+'" y="'+(p[1]+4)+'">'+esc(o.t)+'</text>':"")+'</g>'});
+  s+='</svg></div><div class="leg"><span><i class="dot" style="background:var(--ok);border-color:var(--ok)"></i>Watched</span><span><i class="dot" style="background:var(--warn);border-color:var(--warn)"></i>Skipped</span><span><i class="dot" style="border-color:var(--accent)"></i>Available</span><span><i class="dot" style="border-color:var(--lock);border-style:dashed"></i>Locked</span><span>Left to right: earlier stories to later ones</span></div>';
+  s+='<div class="cap">';
+  if(sel){var o=T[sel],st=S[sel];s+='<b>'+esc(nm(sel))+'</b> · '+o.y+(o.r?' · ★ '+o.r.toFixed(1):"")+' · '+(st==="w"?"watched":st==="s"?"skipped":locked(sel)?"locked":"available")+'<div class="act"><button data-a="go" data-id="'+sel+'">Open in list</button><button data-a="cl">Clear</button></div>'}
+  else s+='<span class="sm">Tap a dot to see everything it builds on and everything that builds on it.</span>';
+  document.getElementById("mapv").innerHTML=s+'</div>';
 }
 function render(){
-  var h="",w=0,s=0,tot=0,nx=null;
-  O.forEach(function(o){if(o.f!=="o"){tot++;if(S[o.id]==="w")w++;if(S[o.id]==="s")s++;if(!nx&&!S[o.id]&&!locked(o.id))nx=o}});
-  P.forEach(function(p){var c="";p[1].forEach(function(r){var o=T[r[0]];if(show(o))c+=card(o)});if(c)h+="<h2>"+p[0]+"</h2>"+c});
-  document.getElementById("list").innerHTML=h||'<p class="sm">Nothing matches this filter.</p>';
+  var w=0,s=0,tot=0,nx=null,rem=0,ess=0,cur={},all=true;
+  O.forEach(function(o){if(o.f!=="o"){tot++;var st=S[o.id];if(st==="w")w++;else if(st==="s")s++;else{all=false;if(o.m){rem+=o.m;if(o.f==="e")ess+=o.m}if(!nx&&!locked(o.id))nx=o}}});
+  P.forEach(function(p){if(p[0]!=="Optional background")cur[p[0]]=p[1].every(function(r){return S[r[0]]})});
+  if(prevDone){P.forEach(function(p){if(cur[p[0]]&&!prevDone[p[0]]&&!(all&&!prevAll))toast("🎉 "+p[0]+" complete!")});
+    if(all&&!prevAll)openDlg("You finished the main list 🎉","<p>Every title on the main list is watched or skipped. Enjoy what comes next.</p>",[["Close","primary"]])}
+  prevDone=cur;prevAll=all;
   document.getElementById("bw").style.width=(tot?w/tot*100:0)+"%";
   document.getElementById("bs").style.width=(tot?s/tot*100:0)+"%";
+  var pct=Math.round(tot?(w+s)/tot*100:0);
   document.getElementById("c1").textContent=w+" watched · "+s+" skipped · "+(tot-w-s)+" remaining";
-  document.getElementById("c2").textContent=Math.round(tot?(w+s)/tot*100:0)+"% done";
+  document.getElementById("c2").textContent=pct+"% done · about "+fmt(rem)+" left ("+fmt(ess)+" essentials)";
+  document.getElementById("rp").textContent=pct+"%";
+  document.getElementById("rfg").style.strokeDashoffset=213.6*(1-pct/100);
   var nb=document.getElementById("next");
-  nb.innerHTML=nx?'<div class="next"><span>Next up: <b>'+esc(nm(nx.id))+'</b></span><button data-go="'+nx.id+'">Go</button></div>':'<div class="next">You’re all caught up on the main list 🎉</div>';
-  var gb=nb.querySelector("button");if(gb)gb.onclick=function(){var el=document.getElementById("c-"+nx.id);if(el)el.scrollIntoView({behavior:"smooth",block:"center"});else{filter="all";render()}};
-  fb.querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-f")===filter)});
+  nb.innerHTML=(!WD&&!Object.keys(S).length?'<div class="next"><span><b>New here?</b> Tell me how far you’ve already watched, or start from the beginning.</span><span class="act" style="margin:0"><button class="primary" data-a="wu">I’ve watched some</button><button data-a="wd">Start fresh</button></span></div>':"")+(nx?'<div class="next"><span>Next up: <b>'+esc(nm(nx.id))+'</b></span><button data-a="go" data-id="'+nx.id+'">Go</button></div>':'<div class="next">You’re all caught up on the main list 🎉</div>');
+  document.getElementById("list").classList.toggle("hide",view!=="list");
+  document.getElementById("mapv").classList.toggle("hide",view!=="map");
+  document.getElementById("tl").classList.toggle("on",view==="list");document.getElementById("tm").classList.toggle("on",view==="map");
+  document.getElementById("flt").classList.toggle("hide",view!=="list");
+  document.getElementById("sort").classList.toggle("hide",view!=="list");
+  document.getElementById("q").classList.toggle("hide",view!=="list");
+  Array.prototype.forEach.call(document.querySelectorAll("#flt button"),function(b){b.classList.toggle("on",b.getAttribute("data-f")===filter)});
+  if(view==="list")renderList();else renderMap();
 }
+function bulk(id){var n=0;O.forEach(function(o){if(o.ix<=T[id].ix&&o.f!=="o"&&!S[o.id]){S[o.id]="w";n++}});WD=true;save();saveUI();render();toast("Marked "+n+" titles as watched")}
+function upTo(){
+  var h="<p>Pick the last title you’ve watched. Everything before it on the list is marked as watched.</p><select id=us aria-label='Last watched title' style='width:100%;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:6px'>";
+  P.forEach(function(p){if(p[0]==="Optional background")return;h+="<optgroup label='"+esc(p[0])+"'>";p[1].forEach(function(r){h+="<option value='"+r[0]+"'>"+esc(r[1])+"</option>"});h+="</optgroup>"});
+  openDlg("Mark what you’ve watched",h+"</select>",[["Cancel"],["Mark as watched","primary",function(){bulk(document.getElementById("us").value)}]]);
+}
+function askUpTo(id){var n=O.filter(function(o){return o.ix<=T[id].ix&&o.f!=="o"&&!S[o.id]}).length;openDlg("Mark everything up to here?","<p>This marks <b>"+n+"</b> titles, up to and including “"+esc(T[id].t)+"”, as watched.</p>",[["Cancel"],["Mark them","primary",function(){bulk(id)}]])}
+function act(a,id,el){
+  if(a==="q"){if(S[id])unmark(id);else watch(id)}
+  else if(a==="t"){X[id]=!X[id];if(X[id])sel=id;else if(sel===id)sel=null;render()}
+  else if(a==="g"||a==="go"){if(view==="map")view="list";goto(id)}
+  else if(a==="w")watch(id);else if(a==="u")unmark(id);else if(a==="s")askSkip(id);
+  else if(a==="rv"){R[id]=!R[id];render()}
+  else if(a==="cl"){sel=null;render()}
+  else if(a==="wu")upTo();else if(a==="wd"){WD=true;saveUI();render()}else if(a==="ut")askUpTo(id)
+  else if(a==="mn"){sel=sel===id?null:id;render()}
+  else if(a==="ph"){var i=+el.getAttribute("data-p");PC[i]=!phaseCollapsed(P[i],i);saveUI();render()}
+}
+function onTap(e){
+  var b=e.target.closest("[data-a]");if(!b||b.disabled)return;
+  act(b.getAttribute("data-a"),b.getAttribute("data-id"),b);
+}
+function onKey(e){if((e.key==="Enter"||e.key===" ")&&e.target.matches("g[data-a],.rcp")){e.preventDefault();onTap(e)}}
+var L=document.getElementById("list"),MV=document.getElementById("mapv");
+L.addEventListener("click",onTap);MV.addEventListener("click",onTap);L.addEventListener("keydown",onKey);MV.addEventListener("keydown",onKey);
+L.addEventListener("input",function(e){var t=e.target;if(t.matches("textarea")){var id=t.getAttribute("data-id");if(t.value)N[id]=t.value;else delete N[id];saveUI()}});
+document.getElementById("next").addEventListener("click",onTap);
+[["all","All"],["avail","Available"],["lock","Locked"],["ess","⭐ Essentials"]].forEach(function(f){var b=document.createElement("button");b.textContent=f[1];b.setAttribute("data-f",f[0]);b.onclick=function(){filter=f[0];render()};document.getElementById("flt").appendChild(b)});
+document.getElementById("q").addEventListener("input",function(){q=this.value.trim().toLowerCase();render()});
+document.getElementById("sort").addEventListener("change",function(){sort=this.value;render()});
+document.getElementById("wub").onclick=upTo;
+document.getElementById("tl").onclick=function(){view="list";render()};
+document.getElementById("tm").onclick=function(){view="map";render()};
+document.getElementById("th").onclick=function(){var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(r.getAttribute("data-theme")!=="light"&&window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches);r.setAttribute("data-theme",dark?"light":"dark");saveUI()};
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(function(){toast("Progress code copied")},function(){toast("Couldn’t copy. Select the code and copy it by hand.")});
+  toast("Couldn’t copy. Select the code and copy it by hand.");
+}
+document.getElementById("exp").onclick=function(){
+  xcode=JSON.stringify({v:1,s:S,n:N});
+  openDlg("Your progress code","<p>Copy this code to back up your progress. Paste it into Import on any device to restore it.</p><textarea id=xc readonly rows=4 aria-label='Progress code'>"+esc(xcode)+"</textarea>",[["Close"],["Copy code","primary",function(){copyText(xcode)}]]);
+  var t=document.getElementById("xc");if(t)t.select();
+};
+document.getElementById("imp").onclick=function(){
+  openDlg("Import progress","<p>Paste a progress code. It replaces your current progress.</p><textarea id=ic rows=4 aria-label='Paste progress code'></textarea>",[["Cancel"],["Import","primary",function(){
+    try{
+      var d=JSON.parse(document.getElementById("ic").value),ns={},nn={};
+      Object.keys(d.s||{}).forEach(function(k){if(T[k]&&(d.s[k]==="w"||d.s[k]==="s"))ns[k]=d.s[k]});
+      Object.keys(d.n||{}).forEach(function(k){if(T[k]&&typeof d.n[k]==="string")nn[k]=d.n[k].slice(0,2000)});
+      S=ns;N=nn;save();saveUI();prevDone=null;render();toast("Progress imported");
+    }catch(e){toast("That code isn’t valid.")}
+  }]]);
+};
 document.getElementById("reset").onclick=function(){
-  openDlg("Reset progress?","<p>Choose how to reset your progress.</p>",[["Cancel"],["Restore starting progress","",function(){S={};PRE.forEach(function(i){S[i]="w"});save();render();toast("Progress restored")}],["Clear everything","danger",function(){S={};save();render();toast("All progress cleared")}]]);
+  openDlg("Reset progress?","<p>This clears everything you have marked. Your notes are kept.</p>",[["Cancel"],["Clear everything","danger",function(){S={};save();sel=null;prevDone=null;render();toast("All progress cleared")}]]);
 };
 if(fresh)save();
 render();
