@@ -222,11 +222,12 @@ var RATE={im1:7.9,hulk:6.6,im2:6.9,thor:7.0,cap1:6.9,av1:8.0,im3:7.1,tdw:6.8,tws
 var RT={im1:126,hulk:112,im2:124,thor:115,cap1:124,av1:143,im3:130,tdw:112,tws:136,gotg1:121,aou:141,antman:117,cw:147,ds1:115,gotg2:136,smhc:133,rag:130,bp:134,iw:149,antman2:118,cm:124,endgame:181,smffh:129,wv:315,fatws:300,loki1:280,bw:134,shangchi:132,eternals:156,nwh:148,hawkeye:270,mom:126,msm:240,gotg3:150,loki2:290,marvels:105,dp3:128,dba1:450,bnw:118,tb:126,f4:115,dba2:400};
 var KEY="mcu-rel-v1",UK="mcu-ui-v1",S={},fresh=true,filter="all",sort="order",q="",view="list",sel=null,X={},R={},N={},PC={},prevDone=null,prevAll=false,xcode="",WD=false;
 var PRE=[];
-try{var raw=localStorage.getItem(KEY);if(raw!==null){S=JSON.parse(raw)||{};fresh=false}}catch(e){}
+var STO=false;try{localStorage.setItem("mcu-t","1");localStorage.removeItem("mcu-t");STO=true}catch(e){}
+try{var raw=STO?localStorage.getItem(KEY):(String(window.name).indexOf("mcu1:")===0?String(window.name).slice(5):null);if(raw!==null){var pd=JSON.parse(raw)||{};S=STO?pd:(pd.s||{});if(!STO&&pd.wd)WD=true;fresh=false}}catch(e){}
 try{var u=JSON.parse(localStorage.getItem(UK)||"{}")||{};N=u.n||{};PC=u.pc||{};WD=!!u.wd;if(u.th)document.documentElement.setAttribute("data-theme",u.th)}catch(e){}
 if(fresh)PRE.forEach(function(i){S[i]="w"});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function saveUI(){try{localStorage.setItem(UK,JSON.stringify({n:N,pc:PC,wd:WD,th:document.documentElement.getAttribute("data-theme")||""}))}catch(e){}}
+function save(){if(STO){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}else{try{window.name="mcu1:"+JSON.stringify({s:S,wd:WD})}catch(e){}}}
+function saveUI(){if(!STO){save();return}try{localStorage.setItem(UK,JSON.stringify({n:N,pc:PC,wd:WD,th:document.documentElement.getAttribute("data-theme")||""}))}catch(e){}}
 var T={},O=[],deps={};
 P.forEach(function(p,pi){p[1].forEach(function(r){var o={id:r[0],t:r[1],y:r[2],k:r[3],f:r[4],pr:r[5]?r[5].split(","):[],rec:r[6],rc:r[7],pi:pi};o.r=RATE[o.id]||null;o.m=RT[o.id]||null;T[o.id]=o;O.push(o)})});
 O.forEach(function(o,i){o.ix=i;o.pr.forEach(function(p){(deps[p]=deps[p]||[]).push(o.id)})});
@@ -369,7 +370,7 @@ function render(){
   document.getElementById("rp").textContent=pct+"%";
   document.getElementById("rfg").style.strokeDashoffset=213.6*(1-pct/100);
   var nb=document.getElementById("next");
-  nb.innerHTML=(!WD&&!Object.keys(S).length?'<div class="next"><span><b>New here?</b> Tell me how far you’ve already watched, or start from the beginning.</span><span class="act" style="margin:0"><button class="primary" data-a="wu">I’ve watched some</button><button data-a="wd">Start fresh</button></span></div>':"")+(nx?'<div class="next"><span>Next up: <b>'+esc(nm(nx.id))+'</b></span><button data-a="go" data-id="'+nx.id+'">Go</button></div>':'<div class="next">You’re all caught up on the main list 🎉</div>');
+  nb.innerHTML=(!STO?'<div class="next" style="border-color:var(--warn)"><span>⚠ Saving is blocked in this browser, so your progress may reset when you close the tab and notes are not kept. Use “Copy my progress” below to back it up, or open this page in a regular browser tab.</span></div>':"")+(!WD&&!Object.keys(S).length?'<div class="next"><span><b>New here?</b> Tell me how far you’ve already watched, or start from the beginning.</span><span class="act" style="margin:0"><button class="primary" data-a="wu">I’ve watched some</button><button data-a="wd">Start fresh</button></span></div>':"")+(nx?'<div class="next"><span>Next up: <b>'+esc(nm(nx.id))+'</b></span><button data-a="go" data-id="'+nx.id+'">Go</button></div>':'<div class="next">You’re all caught up on the main list 🎉</div>');
   document.getElementById("list").classList.toggle("hide",view!=="list");
   document.getElementById("mapv").classList.toggle("hide",view!=="map");
   document.getElementById("tl").classList.toggle("on",view==="list");document.getElementById("tm").classList.toggle("on",view==="map");
