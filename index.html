@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
 <title>MCU Story Tracker: Marvel watch order checklist</title>
-<meta name="claude:search" content="A free fan-made checklist for watching the Marvel Cinematic Universe in a sensible order. Each movie or series unlocks once the stories it builds on are watched or skipped, with episode-by-episode tracking for series, spoiler-safe recaps, IMDb ratings, runtimes, a story-connection map and progress saved in your browser. Similar to an MCU watch order guide or timeline tracker.">
-<meta name="description" content="Track your MCU watch order in release or timeline order. Titles unlock when the stories they depend on are watched or skipped, with recaps, IMDb ratings, runtimes, a story map and a path planner for the next big release.">
+<meta name="claude:search" content="A free fan-made tracker for watching the Marvel Cinematic Universe in release or timeline order. Each title appears as a hand-coloured typographic poster; you tick titles off, follow episode progress, see what is up next, trace story connections on a map, plan a path to a new release and share a progress card. Similar to an MCU watch order guide, Letterboxd-style diary or timeline checklist.">
+<meta name="description" content="Track your MCU watch order in release or timeline order. Titles unlock when the stories they depend on are watched or skipped, with recaps, IMDb ratings, runtimes, a story map, a path planner for the next big release and a shareable progress card.">
 <link rel="canonical" href="https://mcu.mdrahim.com/">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0e0d" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MCU Story Tracker">
 <meta property="og:title" content="MCU Story Tracker">
-<meta property="og:description" content="A story-connected MCU watch checklist with locks, recaps, ratings, a story map and a path planner.">
+<meta property="og:description" content="Every Marvel Studios story as a poster you tick off: up next, episode tracking, a story map, a path planner and a shareable progress card.">
 <meta property="og:url" content="https://mcu.mdrahim.com/">
 <meta property="og:image" content="https://mcu.mdrahim.com/assets/img/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="MCU Story Tracker logo with the tagline: watch the MCU in an order that makes sense.">
+<meta property="og:image:alt" content="MCU Story Tracker: a wall of colourful typographic posters, one for each Marvel Studios title.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
@@ -27,54 +27,62 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" id="fontcss" media="print" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap"></noscript>
-<link rel="stylesheet" href="assets/css/styles.css?v=20261215">
-<script src="assets/js/theme.js?v=20261215"></script>
-<script defer src="assets/js/data.js?v=20261215"></script>
-<script defer src="assets/js/app.js?v=20261215"></script>
+<link rel="stylesheet" id="fontcss" media="print" href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap"></noscript>
+<link rel="stylesheet" href="assets/css/styles.css?v=20261215-3">
+<script src="assets/js/theme.js?v=20261215-3"></script>
+<script defer src="assets/js/data.js?v=20261215-3"></script>
+<script defer src="assets/js/app.js?v=20261215-3"></script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"MCU Story Tracker","url":"https://mcu.mdrahim.com/","applicationCategory":"EntertainmentApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free, fan-made checklist for watching the Marvel Cinematic Universe in release or timeline order, with story locks, recaps, ratings and a story map."}
+{"@context":"https://schema.org","@type":"WebApplication","name":"MCU Story Tracker","url":"https://mcu.mdrahim.com/","applicationCategory":"EntertainmentApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free, fan-made tracker for watching the Marvel Cinematic Universe in release or timeline order, with story locks, recaps, ratings, a story map, a path planner and a shareable progress card."}
 </script>
 </head>
 <body>
 <a class="skip" href="#list">Skip to the watch list</a>
-<div class="app">
-<aside class="side" id="side" aria-label="Progress and tools">
-<div class="logo" aria-hidden="true"></div>
-<div class="brand"><i>MCU</i> Tracker</div>
-<div>
-<div id="sprog"></div>
-<label class="pace"><span>Viewing pace</span><select id="pace"></select></label>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="./"><span class="mark" aria-hidden="true"></span><span>MCU Tracker</span></a>
+<nav class="views" aria-label="Views">
+<button type="button" data-v="list" aria-current="page">Watchlist</button>
+<button type="button" data-v="map">Story map</button>
+<button type="button" data-v="stats">Your stats</button>
+</nav>
+<div class="top-r">
+<span class="tpct" id="tp"></span>
+<button type="button" class="ibtn" data-m="menu" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Menu</span></button>
 </div>
-<div id="ssoon" class="hide"></div>
-<div id="gflt"><span class="lab" id="lab-show">Show</span><div class="nl" id="flt" role="group" aria-labelledby="lab-show"></div></div>
-<nav id="gphn" aria-labelledby="lab-ph"><span class="lab" id="lab-ph">Phases</span><div class="nl" id="phn"></div></nav>
-<div><span class="lab" id="lab-tools">Tools</span><div class="nl" id="stools" role="group" aria-labelledby="lab-tools"></div></div>
-</aside>
-<main class="main" id="main">
-<header class="topbar"><div class="brand"><span class="logo logo-sm" aria-hidden="true"></span><span><i>MCU</i> Tracker</span></div><span class="tpct" id="tp"></span></header>
-<section class="hero"><h1>Your watch order</h1><p>Every live-action Marvel Studios title, in release or timeline order. A title unlocks once you have watched or skipped the stories it builds on.</p></section>
-<div class="msum" id="msum"></div>
-<div class="mtabs" id="mtabs"><div class="tabs" id="mflt" role="group" aria-label="Show"></div><div class="tabs ptabs" id="mphn" role="group" aria-label="Jump to phase"></div></div>
-<div class="bar2">
-<div class="search" id="fsearch"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input type="search" id="q" placeholder="Search titles, characters or years" aria-label="Search titles, characters or years" aria-keyshortcuts="/"></div>
-<select id="sort" aria-label="Order"><option value="release">Release order</option><option value="timeline">Timeline order</option><option value="rating">Highest rated</option><option value="time">Shortest first</option></select>
-<div class="vt" role="group" aria-label="View"><button type="button" id="tl" class="on" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></svg> List</button><button type="button" id="tm" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="17" r="2.2"/><path d="M8 8.3l3 6.6M16.3 7.9L13.2 15"/></svg> Story map</button></div>
 </div>
-<noscript><p>This tracker needs JavaScript to run.</p></noscript>
-<div id="next"></div>
-<div id="list" tabindex="-1"></div>
-<div id="mapv" class="hide"></div>
-<footer class="sm">
-<p>Fan-made and unofficial. Not affiliated with, endorsed by or sponsored by Marvel, Disney or IMDb. Recaps contain spoilers and are written in short summary form. Last reviewed: 15 December 2026.</p>
-<p>Ratings are IMDb user scores, rounded to one decimal, and change over time. Most come from a January 2026 snapshot; titles added or updated in December 2026 use that month’s scores. Series scores cover the whole show, so multi-season shows share one score. Runtimes are approximate (series totals are estimated) and left out where no length is confirmed. Timeline order follows Marvel’s official in-universe order where it exists. Your progress and notes are stored only in this browser.</p>
+</header>
+<main id="main">
+<h1 class="vh">MCU Story Tracker</h1>
+<div class="wrap" id="notice" hidden></div>
+<section class="hero" id="hero" aria-label="Up next" style="--b:#151412;--f:#f2efe9;--a:#c8102e"></section>
+<div class="wrap tickets" id="tickets" hidden></div>
+<div class="tools" id="tools">
+<div class="wrap tools-in">
+<label class="search"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input type="search" id="q" placeholder="Search titles, characters, years" aria-label="Search titles, characters or years" aria-keyshortcuts="/" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+<div class="chips" id="flt" role="group" aria-label="Show"></div>
+<span class="sel"><select id="sort" aria-label="Order"><option value="release">Release order</option><option value="timeline">Timeline order</option><option value="rating">Highest rated</option><option value="time">Shortest first</option></select></span>
+</div>
+</div>
+<noscript><p class="wrap">This tracker needs JavaScript to run.</p></noscript>
+<div class="wrap" id="list" tabindex="-1"></div>
+<div class="wrap" id="mapv" hidden></div>
+<div class="wrap" id="statv" hidden></div>
+</main>
+<footer class="foot wrap">
+<p>Fan-made and unofficial. Not affiliated with, endorsed by or sponsored by Marvel, Disney or IMDb. Posters are typographic designs made for this tracker, not studio artwork. Recaps contain spoilers and are written in short summary form. Last reviewed: 15 December 2026.</p>
+<p>Ratings are IMDb user scores, rounded to one decimal, and change over time. Most come from a January 2026 snapshot; titles added or updated in December 2026 use that month’s scores. Series scores cover the whole show, so multi-season shows share one score. Runtimes are approximate (series totals are estimated) and left out where no length is confirmed. Timeline order follows Marvel’s official in-universe order where it exists. Your progress, ratings and notes are stored only in this browser.</p>
 <p><a href="https://github.com/mdrahim007/MCU">Source code on GitHub</a></p>
 </footer>
-</main>
-</div>
-<nav class="tabbar" id="tabbar" aria-label="Main navigation"><button type="button" data-t="list" class="on" aria-current="page"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></svg><span>List</span></button><button type="button" data-t="map"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="17" r="2.2"/><path d="M8 8.3l3 6.6M16.3 7.9L13.2 15"/></svg><span>Map</span></button><button type="button" data-t="next"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5z"/></svg><span>Up next</span></button><button type="button" data-t="menu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button></nav>
+<nav class="tabbar" id="tabbar" aria-label="Views">
+<button type="button" data-v="list" aria-current="page"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="9" rx="1"/><rect x="14" y="4" width="6" height="9" rx="1"/><path d="M4 17h16M4 20.5h10"/></svg><span>Watchlist</span></button>
+<button type="button" data-v="map"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="17" r="2.2"/><path d="M8 8.3l3 6.6M16.3 7.9L13.2 15"/></svg><span>Story map</span></button>
+<button type="button" data-v="stats"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Stats</span></button>
+<button type="button" data-m="menu" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Menu</span></button>
+</nav>
 <dialog id="dlg" aria-labelledby="dt"><h3 id="dt"></h3><div id="db"></div><div class="btns" id="dbtn"></div></dialog>
+<dialog id="sheet" class="sheet" aria-labelledby="sh-t"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

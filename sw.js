@@ -1,7 +1,7 @@
 /* MCU Story Tracker service worker: makes the app installable and usable offline.
    Same-origin files are fetched from the network first (so updates arrive right away)
    and fall back to the cache when offline. Google Fonts are cached after first use. */
-const CACHE = "mcu-tracker-v2";
+const CACHE = "mcu-tracker-v3";
 const CORE = [
   "./",
   "./index.html",

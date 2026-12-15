@@ -91,6 +91,26 @@ Object.values(T).forEach((t) => {
   });
 });
 
+/* ---------- Poster palettes ---------- */
+const ART = DATA.art || {};
+const cssText = read("assets/css/styles.css");
+const MOTIFS = new Set([...cssText.matchAll(/\.m-([a-z]+)\s*\{/g)].map((m) => m[1]));
+const hex = /^#[0-9a-f]{6}$/i;
+const lum = (h) => {
+  const c = [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+Object.values(T).forEach((t) => {
+  const a = ART[t.id];
+  if (!a) return err(`${t.id}: no poster palette in MCU.art`);
+  if (!Array.isArray(a) || a.length !== 4 || !a.slice(0, 3).every((c) => hex.test(c))) return err(`${t.id}: poster palette must be [background, text, accent, motif] with #rrggbb colours`);
+  if (!MOTIFS.has(a[3])) err(`${t.id}: poster motif "${a[3]}" has no .m-${a[3]} rule in styles.css`);
+  const cr = contrast(a[0], a[1]);
+  if (cr < 4.5) err(`${t.id}: poster text contrast is ${cr.toFixed(2)}:1, needs at least 4.5:1`);
+});
+Object.keys(ART).forEach((k) => { if (!T[k]) warn(`MCU.art has a palette for unknown title "${k}"`); });
+
 /* ---------- Files the site references ---------- */
 const exists = (p) => fs.existsSync(path.join(ROOT, p.replace(/^\.\//, "").replace(/[?#].*$/, "") || "index.html"));
 const html = read("index.html");
