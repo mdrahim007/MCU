@@ -21,5 +21,6 @@ jobs:
         run: |
           node --check assets/js/app.js
           node --check assets/js/data.js
+          node --check assets/js/media.js
           node --check assets/js/theme.js
           node --check sw.js

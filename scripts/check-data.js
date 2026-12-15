@@ -16,6 +16,7 @@ const warn = (m) => warnings.push(m);
 /* ---------- Load data.js the way the browser does ---------- */
 const sandbox = { window: {} };
 vm.runInNewContext(read("assets/js/data.js"), sandbox, { filename: "data.js" });
+vm.runInNewContext(read("assets/js/media.js"), sandbox, { filename: "media.js" });
 const DATA = sandbox.window.MCU;
 if (!DATA || !Array.isArray(DATA.titles) || !Array.isArray(DATA.phases)) {
   console.error("data.js must define window.MCU with phases and titles");
@@ -111,6 +112,27 @@ Object.values(T).forEach((t) => {
 });
 Object.keys(ART).forEach((k) => { if (!T[k]) warn(`MCU.art has a palette for unknown title "${k}"`); });
 
+/* ---------- Real posters, backdrops and trailers (media.js) ---------- */
+const MEDIA = DATA.media || {};
+const MEDIA_FIELDS = {
+  tmdb: /^(movie|tv|collection)\/\d+(\/season\/\d+)?$/,
+  imdb: /^tt\d{7,}$/,
+  poster: /^\/[A-Za-z0-9]+\.(jpg|png)$/,
+  backdrop: /^\/[A-Za-z0-9]+\.(jpg|png)$/,
+  trailer: /^[A-Za-z0-9_-]{11}$/,
+};
+Object.values(T).forEach((t) => {
+  const m = MEDIA[t.id];
+  if (!m) return warn(`${t.id}: no entry in MCU.media, so it shows the typographic poster and no trailer`);
+  if (!m.tmdb) err(`${t.id}: MCU.media entry needs a tmdb page`);
+  Object.keys(m).forEach((k) => {
+    if (!MEDIA_FIELDS[k]) err(`${t.id}: unknown MCU.media field "${k}"`);
+    else if (typeof m[k] !== "string" || !MEDIA_FIELDS[k].test(m[k])) err(`${t.id}: MCU.media ${k} "${m[k]}" is not in the expected format`);
+  });
+  if (t.tier !== "optional" && !m.trailer) warn(`${t.id}: no trailer in MCU.media`);
+});
+Object.keys(MEDIA).forEach((k) => { if (!T[k]) warn(`MCU.media has an entry for unknown title "${k}"`); });
+
 /* ---------- Files the site references ---------- */
 const exists = (p) => fs.existsSync(path.join(ROOT, p.replace(/^\.\//, "").replace(/[?#].*$/, "") || "index.html"));
 const html = read("index.html");
@@ -121,6 +143,9 @@ for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
 }
 const versions = new Set([...html.matchAll(/\?v=([\w.-]+)/g)].map((m) => m[1]));
 if (versions.size > 1) warn(`index.html uses mixed cache-busting versions: ${[...versions].join(", ")}`);
+const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || "";
+if (Object.values(MEDIA).some((m) => m.poster || m.backdrop) && !/img-src[^;]*https:\/\/image\.tmdb\.org/.test(csp)) err("index.html CSP img-src must allow https://image.tmdb.org for posters");
+if (Object.values(MEDIA).some((m) => m.trailer) && !/frame-src[^;]*https:\/\/www\.youtube-nocookie\.com/.test(csp)) err("index.html CSP frame-src must allow https://www.youtube-nocookie.com for trailers");
 const sw = read("sw.js");
 const core = (sw.match(/const CORE = \[([\s\S]*?)\]/) || [])[1] || "";
 for (const m of core.matchAll(/"([^"]+)"/g)) if (!exists(m[1])) err(`sw.js precaches missing file ${m[1]}`);

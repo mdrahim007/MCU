@@ -1,7 +1,7 @@
 {
   "name": "MCU Story Tracker",
   "short_name": "MCU Tracker",
-  "description": "Watch the Marvel Cinematic Universe in an order that makes sense, with story locks, recaps, ratings and a story map.",
+  "description": "Watch the Marvel Cinematic Universe in an order that makes sense, with real posters, official trailers, story locks, recaps, ratings and a story map.",
   "id": "/",
   "start_url": "./",
   "scope": "./",

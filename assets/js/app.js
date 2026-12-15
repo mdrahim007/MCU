@@ -1,9 +1,12 @@
-/* MCU Story Tracker: app logic. Title data and poster palettes live in data.js (window.MCU). */
+/* MCU Story Tracker: app logic. Title data and poster palettes live in data.js (window.MCU);
+   real posters, backdrops and trailers live in media.js (window.MCU.media). */
 (function () {
   "use strict";
 
   const DATA = window.MCU;
   const ART = DATA.art || {};
+  const MEDIA = DATA.media || {};
+  const IMG = "https://image.tmdb.org/t/p/";
   const $ = (id) => document.getElementById(id);
   const mq = (q) => !!(window.matchMedia && matchMedia(q).matches);
   const reduceMotion = mq("(prefers-reduced-motion: reduce)");
@@ -59,7 +62,9 @@
   /* ---------- Saved state (keys and formats are kept compatible with earlier versions) ---------- */
   const KEY = "mcu-rel-v1", UK = "mcu-ui-v1", EK = "mcu-ep-v1", XK = "mcu-x-v1";
   let S = {}, E = {}, N = {}, PC = {}, WD = false, RT = {}, LG = {};
-  const prefs = { ord: "release", pace: 120, relax: false, goal: null, th: "", hide: {}, tn: 120 };
+  const SAVE_DATA = !!(navigator.connection && navigator.connection.saveData);
+  /* art: null follows the browser (designed posters when Data Saver is on), or "real" / "type" once picked in the menu. */
+  const prefs = { ord: "release", pace: 120, relax: false, goal: null, th: "", hide: {}, tn: 120, art: null, lay: "list" };
   const PACES = [30, 60, 90, 120, 180, 240];
   const TONIGHT = [45, 60, 90, 120, 180, 240, 360];
 
@@ -74,6 +79,8 @@
     prefs.relax = !!u.relax;
     if (u.goal && T[u.goal]) prefs.goal = u.goal;
     if (u.hide && typeof u.hide === "object") prefs.hide = u.hide;
+    if (u.art === "real" || u.art === "type") prefs.art = u.art;
+    if (u.lay === "list" || u.lay === "grid") prefs.lay = u.lay;
   }
   function readExtra(x) { if (x && typeof x === "object") { RT = x.r || {}; LG = x.d || {}; } }
   try {
@@ -94,7 +101,7 @@
     } catch (e) { /* ignore */ }
   }
 
-  const prefsForStore = () => ({ th: prefs.th, ord: prefs.ord, pace: prefs.pace, relax: prefs.relax, goal: prefs.goal, hide: prefs.hide, tn: prefs.tn });
+  const prefsForStore = () => ({ th: prefs.th, ord: prefs.ord, pace: prefs.pace, relax: prefs.relax, goal: prefs.goal, hide: prefs.hide, tn: prefs.tn, art: prefs.art, lay: prefs.lay });
   function save() {
     if (STO) {
       try {
@@ -490,7 +497,7 @@
       [["Cancel"], ["Save", "primary", () => { prefs.pace = +$("pd").value; saveUI(); render(); }]]);
   }
   function keysDialog() {
-    const k = [["/", "Search titles"], ["N", "Open what’s up next"], ["1", "Watchlist"], ["2", "Story map"], ["3", "Your stats"], [MOD + " Z", "Undo the last change"], ["Esc", "Close a panel or clear the search"], ["?", "Show these shortcuts"]];
+    const k = [["/", "Search titles"], ["N", "Open what’s up next"], ["T", "Play the trailer for the open title, or what’s up next"], ["G", "Switch between the list and the poster wall"], ["1", "Watchlist"], ["2", "Story map"], ["3", "Your stats"], [MOD + " Z", "Undo the last change"], ["Esc", "Close a panel or clear the search"], ["?", "Show these shortcuts"]];
     openDlg("Keyboard shortcuts", '<dl class="keys">' + k.map((x) => "<dt><kbd>" + x[0] + "</kbd></dt><dd>" + x[1] + "</dd>").join("") + "</dl>", [["Close", "primary"]]);
   }
 
@@ -509,6 +516,11 @@
     applyTheme(); saveUI(); render();
     toast("Theme: " + (prefs.th === "" ? "match system" : prefs.th));
   }
+  function toggleArt() {
+    prefs.art = realArt() ? "type" : "real";
+    saveUI(); render();
+    toast(realArt() ? "Showing real posters" : "Showing designed posters. They need no downloads.");
+  }
   function toggleLocks() {
     prefs.relax = !prefs.relax;
     if (prefs.relax && filter === "lock") filter = "all";
@@ -525,6 +537,7 @@
     ["pc", () => "Viewing pace", () => paceText(prefs.pace)],
     ["lk", () => "Story locks", () => (prefs.relax ? "Off" : "On")],
     ["th", () => "Theme", () => (prefs.th === "" ? "Auto" : prefs.th === "light" ? "Light" : "Dark")],
+    ["ar", () => "Posters", () => (realArt() ? "Real" : "Designed")],
     ["ks", () => "Keyboard shortcuts", null, true],
     ["rs", () => "Reset progress"],
   ];
@@ -533,7 +546,7 @@
     openDlg("Menu", '<div class="menu">' + TOOLS.filter((t) => !(t[3] && touch)).map((t) => "<button type=button data-m=" + t[0] + "><span>" + t[1]() + "</span>" + (t[2] ? "<span class=v>" + t[2]() + "</span>" : "") + "</button>").join("") + "</div>", [["Close"]]);
   }
   function menuAct(m) {
-    ({ menu: openMenu, wu: upToDialog, pp: () => planDialog(null), ex: exportDialog, im: importDialog, lk: toggleLocks, th: cycleTheme, pc: paceDialog, ks: keysDialog, rs: resetDialog })[m]();
+    ({ menu: openMenu, wu: upToDialog, pp: () => planDialog(null), ex: exportDialog, im: importDialog, lk: toggleLocks, th: cycleTheme, ar: toggleArt, pc: paceDialog, ks: keysDialog, rs: resetDialog })[m]();
   }
 
   /* ---------- Icons ---------- */
@@ -549,6 +562,7 @@
     down: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
     share: '<path d="M12 15V4M8 7.5L12 3.5l4 4M6 11v7.5a1.5 1.5 0 001.5 1.5h9a1.5 1.5 0 001.5-1.5V11"/>',
     map: '<circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="17" r="2.2"/><path d="M8 8.3l3 6.6M16.3 7.9L13.2 15"/>',
+    play: '<path d="M8 5.8v12.4a.8.8 0 001.2.7l10-6.2a.8.8 0 000-1.4l-10-6.2a.8.8 0 00-1.2.7z" fill="currentColor"/>',
   };
   const ic = (n, c) => '<svg class="ic' + (c ? " " + c : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + "</svg>";
   function btn(a, label, cls, id, extra) {
@@ -558,6 +572,37 @@
   /* ---------- Poster art ---------- */
   const artOf = (o) => ART[o.id] || ["#2a2a2e", "#f2f2f2", "#8a8a96", "dot"];
   const artStyle = (o) => { const a = artOf(o); return "--b:" + a[0] + ";--f:" + a[1] + ";--a:" + a[2]; };
+  /* Real posters and backdrops come from TMDB's image CDN. The typographic poster sits underneath as the
+     placeholder while an image loads, and stays when it can't (offline, blocked, or "Designed" posters). */
+  const BAD = {}, LOADED = {};
+  const realArt = () => (prefs.art ? prefs.art === "real" : !SAVE_DATA);
+  const fileOf = (src) => String(src || "").replace(/^.*\/t\/p\/[^/]+/, "");
+  function media(o, key) { const m = MEDIA[o.id]; return realArt() && m && m[key] && !BAD[m[key]] ? m[key] : null; }
+  /* Images fade in the first time they load; after that, re-renders show them at once instead of flashing. */
+  const imgCls = (f, cls) => (cls || LOADED[f] ? ' class="' + [cls, LOADED[f] ? "in" : ""].filter(Boolean).join(" ") + '"' : "");
+  const POSTER_W = [92, 154, 185, 342, 500, 780];
+  function posterImg(o, sizes, eager) {
+    const f = media(o, "poster");
+    if (!f) return "";
+    return "<img" + imgCls(f) + ' src="' + IMG + "w342" + f + '" srcset="' + POSTER_W.map((w) => IMG + "w" + w + f + " " + w + "w").join(", ") + '" sizes="' + sizes + '" alt="" crossorigin="anonymous" decoding="async"' + (eager ? ' fetchpriority="high"' : ' loading="lazy"') + ">";
+  }
+  function backdropImg(o, sizes) {
+    const f = media(o, "backdrop");
+    if (!f) return "";
+    return "<img" + imgCls(f, "bdi") + ' src="' + IMG + "w1280" + f + '" srcset="' + IMG + "w780" + f + " 780w, " + IMG + "w1280" + f + ' 1280w" sizes="' + sizes + '" alt="" crossorigin="anonymous" decoding="async" aria-hidden="true">';
+  }
+  /* Over a backdrop photo the banner switches to light text on a darkened version of the title's palette. */
+  function mixHex(a, b, t) {
+    const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
+    return "#" + [16, 8, 0].map((s) => pad2(Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t).toString(16))).join("");
+  }
+  const pad2 = (s) => (s.length < 2 ? "0" + s : s);
+  const photoStyle = (o) => { const a = artOf(o); return "--b:" + mixHex(a[0], "#0b0a09", 0.66) + ";--f:#f6f3ee;--a:" + a[2]; };
+  const trailerOf = (o) => (MEDIA[o.id] && MEDIA[o.id].trailer) || null;
+  const tmdbImg = (t) => !!(t && t.tagName === "IMG" && t.src.indexOf(IMG) === 0);
+  document.addEventListener("load", (e) => { if (tmdbImg(e.target)) { LOADED[fileOf(e.target.src)] = 1; e.target.classList.add("in"); } }, true);
+  document.addEventListener("error", (e) => { if (tmdbImg(e.target)) { BAD[fileOf(e.target.src)] = 1; e.target.remove(); } }, true);
+  addEventListener("online", () => { if (Object.keys(BAD).length) { Object.keys(BAD).forEach((k) => delete BAD[k]); render(); } });
   const KC = {};
   /* Largest title size (in % of the poster width) that fits the type block without breaking a word. */
   function posterK(title) {
@@ -576,10 +621,11 @@
     }
     return (KC[title] = 6);
   }
-  function poster(o, cls, big) {
+  /* sizes: the poster's rendered width, so the browser fetches the smallest image that stays sharp. */
+  function poster(o, cls, big, sizes, eager) {
     let h = '<span class="pst m-' + artOf(o)[3] + (cls ? " " + cls : "") + '" style="' + artStyle(o) + (big ? ";--k:" + posterK(o.title) : "") + '" aria-hidden="true">';
     if (big) h += '<span class="py">' + esc(phaseShort(o.pi) + " · " + o.year) + '</span><span class="pt">' + esc(o.title) + "</span>";
-    return h + "</span>";
+    return h + posterImg(o, sizes || "48px", eager) + "</span>";
   }
   const backdrop = (o) => '<span class="bd m-' + artOf(o)[3] + '" aria-hidden="true"></span>';
 
@@ -620,9 +666,35 @@
   }
 
   /* ---------- Rendering: catalogue ---------- */
-  function row(o) {
+  /* State shared by list rows and poster-wall cards, including the round status button. */
+  function itemState(o) {
     const id = o.id, st = S[id], lk = locked(id), soon = isSoon(o), part = inProgress(o);
-    const cls = st === "w" ? "w" : st === "s" ? "s" : soon ? "u" : lk ? "l" : part ? "p" : "a";
+    const lbl = st ? "Unmark " + o.title : soon ? o.title + " comes out " + fmtDate(o.released, true) : lk ? o.title + " is locked" : part ? "Watch the next episode of " + o.title : "Mark " + o.title + " watched";
+    const inner = st === "w" ? ic("check") : st === "s" ? ic("skip") : soon ? fmtDate(o.released) : lk ? ic("lock") : part ? epCount(id) + "/" + nEp(id) : ic("check");
+    return {
+      st: st, lk: lk, soon: soon, part: part,
+      cls: st === "w" ? "w" : st === "s" ? "s" : soon ? "u" : lk ? "l" : part ? "p" : "a",
+      btn: '<button type="button" class="st' + (POP === id ? " pop" : "") + '" data-a="' + (part ? "epn" : "q") + '" data-id="' + id + '" aria-label="' + esc(lbl) + '">' + inner + "</button>",
+    };
+  }
+  const WALL_SIZES = "(max-width: 759px) 31vw, 170px";
+  function card(o) {
+    const id = o.id, r = itemState(o);
+    const m = [String(o.year)];
+    if (o.rating) m.push("★ " + o.rating.toFixed(1));
+    if (o.episodes) m.push(plural(nEp(id), "ep"));
+    let tag = "";
+    if (NX && NX.id === id) tag = "Up next";
+    else if (prefs.goal === id) tag = "Your goal";
+    else if (r.soon) tag = whenText(o.released).replace(/^./, (c) => c.toUpperCase());
+    return '<article class="card ' + r.cls + '" id="c-' + id + '"><button type="button" class="open" data-a="t" data-id="' + id + '" aria-haspopup="dialog"><span class="cp">' + poster(o, "big", true, WALL_SIZES) +
+      (tag ? '<span class="tag">' + tag + "</span>" : "") +
+      (r.part ? '<span class="cb"><i style="width:' + Math.round(epCount(id) / nEp(id) * 100) + '%"></i></span>' : "") +
+      '</span><span class="rt"><span class="rn">' + esc(o.title) + '</span><span class="rm">' + m.join(" · ") + "</span></span></button>" + r.btn + "</article>";
+  }
+  const itemsHTML = (items) => (prefs.lay === "grid" ? '<div class="wall">' + items.map(card).join("") + "</div>" : '<div class="rows">' + items.map(row).join("") + "</div>");
+  function row(o) {
+    const id = o.id, r = itemState(o), st = r.st, lk = r.lk, soon = r.soon, part = r.part;
     const m = metaBits(o);
     if (o.tier === "essential") m.push('<span class="es">Essential</span>');
     else if (o.kind === "special") m.push("Special");
@@ -635,22 +707,19 @@
     else if (lk) notes.push("<span>" + ic("lock") + "Needs " + esc(titleNames(unres(id), 2)) + "</span>");
     else if (st === "s") notes.push("<span>Skipped</span>");
     if (part) notes.push('<span class="eb"><i style="width:' + Math.round(epCount(id) / nEp(id) * 100) + '%"></i></span><span>' + epCount(id) + " of " + nEp(id) + " episodes</span>");
-    const lbl = st ? "Unmark " + o.title : soon ? o.title + " comes out " + fmtDate(o.released, true) : lk ? o.title + " is locked" : part ? "Watch the next episode of " + o.title : "Mark " + o.title + " watched";
-    const inner = st === "w" ? ic("check") : st === "s" ? ic("skip") : soon ? fmtDate(o.released) : lk ? ic("lock") : part ? epCount(id) + "/" + nEp(id) : ic("check");
-    return '<article class="row ' + cls + '" id="c-' + id + '">' +
+    return '<article class="row ' + r.cls + '" id="c-' + id + '">' +
       '<button type="button" class="open" data-a="t" data-id="' + id + '" aria-haspopup="dialog">' + poster(o) +
-      '<span class="rt"><span class="rn">' + esc(o.title) + '</span><span class="rm">' + m.join(" · ") + "</span>" + (notes.length ? '<span class="rx">' + notes.join("") + "</span>" : "") + "</span></button>" +
-      '<button type="button" class="st' + (POP === id ? " pop" : "") + '" data-a="' + (part ? "epn" : "q") + '" data-id="' + id + '" aria-label="' + esc(lbl) + '">' + inner + "</button></article>";
+      '<span class="rt"><span class="rn">' + esc(o.title) + '</span><span class="rm">' + m.join(" · ") + "</span>" + (notes.length ? '<span class="rx">' + notes.join("") + "</span>" : "") + "</span></button>" + r.btn + "</article>";
   }
   function phaseSection(i, items) {
     const ph = PH[i], counted = phaseItems(i).filter((o) => !isSoon(o));
     const dn = counted.filter((o) => S[o.id]).length, col = phaseCollapsed(i), pct = counted.length ? Math.round(dn / counted.length * 100) : 0;
     return '<section class="phase" id="ph-' + i + '"><h2 class="ph"><button type="button" data-a="ph" data-p="' + i + '" aria-expanded="' + !col + '" style="--pc:' + (ph.optional ? 0 : pct) + '%">' +
       '<span class="pn">' + esc(phaseLong(i)) + '</span><span class="ps">' + esc(ph.title) + '</span><span class="pc">' + (ph.optional ? "Optional background" : dn + " of " + counted.length + " done") + "</span>" + ic("chev") + "</button></h2>" +
-      (col ? "" : '<div class="rows">' + items.map(row).join("") + "</div>") + "</section>";
+      (col ? "" : itemsHTML(items)) + "</section>";
   }
   function flatSection(title, sub, items) {
-    return '<section class="phase"><h2 class="ph static"><span class="pn">' + title + "</span>" + (sub ? '<span class="ps">' + sub + "</span>" : "") + '</h2><div class="rows">' + items.map(row).join("") + "</div></section>";
+    return '<section class="phase"><h2 class="ph static"><span class="pn">' + title + "</span>" + (sub ? '<span class="ps">' + sub + "</span>" : "") + "</h2>" + itemsHTML(items) + "</section>";
   }
   function renderList() {
     let h = "", any = false;
@@ -683,14 +752,20 @@
     FL.push(["ess", "Essentials"]);
     if (prefs.goal) FL.push(["path", "My path"]);
     $("flt").innerHTML = FL.map((f) => '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (filter === f[0]) + '">' + f[1] + '<span class="n">' + st.cnt[f[0]] + "</span></button>").join("");
+    document.querySelectorAll("[data-l]").forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-l") === prefs.lay)));
+  }
+  function setLayout(l) {
+    if (l === prefs.lay) return;
+    prefs.lay = l; saveUI(); render();
   }
 
   /* ---------- Rendering: hero, film strip and tickets ---------- */
+  const trBtn = (o, cls) => (trailerOf(o) ? btn("tr", ic("play") + "Trailer", cls || "", o.id, ' aria-label="Watch the ' + esc(o.title) + ' trailer"') : "");
   function heroState(st) {
     const nx = st.next;
     if (!WD && !Object.keys(S).length) {
       const o = seq()[0];
-      return { o: o, kicker: "Start here", sub: "Where are you in the saga? Mark what you’ve already seen, or start from the very first story.", btns: btn("wu", "I’ve watched some", "pri") + btn("wd", "Start with " + esc(o.title)) + btn("t", "Details", "ghost", o.id), mark: true };
+      return { o: o, kicker: "Start here", sub: "Where are you in the saga? Mark what you’ve already seen, or start from the very first story.", btns: btn("wu", "I’ve watched some", "pri") + btn("wd", "Start with " + esc(o.title)) + trBtn(o, "ghost") + btn("t", "Details", "ghost", o.id), mark: true };
     }
     if (nx) {
       const part = inProgress(nx);
@@ -705,17 +780,17 @@
       if (nx.buildsOn.length) links += "Builds on " + esc(titleNames(nx.buildsOn, 3));
       if (d.length) links += (links ? " · " : "") + "Leads to " + esc(titleNames(d, 2));
       const btns = nx.episodes
-        ? btn("epn", "Mark episode " + (nextEp(nx) + 1) + " watched", "pri", nx.id) + btn("t", "All episodes", "", nx.id) + btn("s", "Skip", "ghost", nx.id)
-        : btn("w", "Mark as watched", "pri", nx.id) + btn("t", "Details", "", nx.id) + btn("s", "Skip", "ghost", nx.id);
+        ? btn("epn", "Mark episode " + (nextEp(nx) + 1) + " watched", "pri", nx.id) + trBtn(nx) + btn("t", "All episodes", "", nx.id) + btn("s", "Skip", "ghost", nx.id)
+        : btn("w", "Mark as watched", "pri", nx.id) + trBtn(nx) + btn("t", "Details", "", nx.id) + btn("s", "Skip", "ghost", nx.id);
       return { o: nx, kicker: kicker, sub: sub, links: links, btns: btns, mark: true };
     }
     if (prefs.goal && !S[prefs.goal] && isSoon(T[prefs.goal])) {
       const g = T[prefs.goal];
-      return { o: g, kicker: "You’re ready", sub: "Everything leading up to it is done. Out " + fmtDate(g.released, true) + " (" + whenText(g.released) + ").", btns: btn("t", "What we know", "pri", g.id) + btn("px", "Stop planning", "ghost") };
+      return { o: g, kicker: "You’re ready", sub: "Everything leading up to it is done. Out " + fmtDate(g.released, true) + " (" + whenText(g.released) + ").", btns: btn("t", "What we know", "pri", g.id) + trBtn(g) + btn("px", "Stop planning", "ghost") };
     }
     if (st.all) {
       const s0 = st.soon[0];
-      if (s0) return { o: s0, kicker: "All caught up", sub: "You’ve finished every released story. This one is out " + fmtDate(s0.released, true) + " (" + whenText(s0.released) + ").", btns: btn("t", "What we know", "pri", s0.id) + '<button type="button" class="btn" data-v="stats">See your stats</button>' };
+      if (s0) return { o: s0, kicker: "All caught up", sub: "You’ve finished every released story. This one is out " + fmtDate(s0.released, true) + " (" + whenText(s0.released) + ").", btns: btn("t", "What we know", "pri", s0.id) + trBtn(s0) + '<button type="button" class="btn" data-v="stats">See your stats</button>' };
       return { o: MAIN[MAIN.length - 1], kicker: "All caught up", sub: "You’ve finished every story on the main list.", btns: '<button type="button" class="btn pri" data-v="stats">See your stats</button>' };
     }
     const lk = seq().find((o) => !S[o.id] && locked(o.id)) || MAIN[0];
@@ -744,8 +819,10 @@
     const hd = heroState(st), o = hd.o, hero = $("hero");
     const enter = lastHero !== null && lastHero !== o.id && !reduceMotion;
     lastHero = o.id;
-    hero.setAttribute("style", artStyle(o));
-    hero.innerHTML = backdrop(o) + '<div class="hero-in' + (enter ? " enter" : "") + '"><div class="hp">' + poster(o, "big", true) + '</div><div class="ht"><p class="hk">' + hd.kicker + "</p><h2>" + esc(o.title) + "</h2>" +
+    const bdi = backdropImg(o, "100vw");
+    hero.setAttribute("style", bdi ? photoStyle(o) : artStyle(o));
+    hero.classList.toggle("photo", !!bdi);
+    hero.innerHTML = (bdi || backdrop(o)) + '<div class="hero-in' + (enter ? " enter" : "") + '"><div class="hp">' + poster(o, "big", true, "(max-width: 759px) 104px, (max-width: 1286px) 21vw, 270px", true) + '</div><div class="ht"><p class="hk">' + hd.kicker + "</p><h2>" + esc(o.title) + "</h2>" +
       (hd.sub ? '<p class="hm">' + hd.sub + "</p>" : "") + (hd.links ? '<p class="hl">' + hd.links + "</p>" : "") + '</div><div class="hb">' + hd.btns + "</div>" + reel(st, hd.mark ? o.id : null) + "</div>";
     return o.id;
   }
@@ -767,16 +844,16 @@
       seq().forEach((o) => { if (!pt && inProgress(o) && !locked(o.id)) pt = o; });
       if (pt && pt.id !== heroId) {
         const ne = nextEp(pt);
-        h += ticket(poster(pt), "Continue watching", esc(pt.title), '<p class="tk-m">Episode ' + (ne + 1) + ": " + esc(pt.episodes[ne]) + "</p>", btn("epn", "Mark episode watched", "sm pri", pt.id) + btn("t", "Episodes", "sm", pt.id));
+        h += ticket(poster(pt, "", false, "56px"), "Continue watching", esc(pt.title), '<p class="tk-m">Episode ' + (ne + 1) + ": " + esc(pt.episodes[ne]) + "</p>", btn("epn", "Mark episode watched", "sm pri", pt.id) + btn("t", "Episodes", "sm", pt.id));
       }
       if (prefs.goal) {
         const g = T[prefs.goal], ps = st.path;
-        if (S[g.id]) h += ticket(poster(g), "Path complete", esc(g.title), '<p class="tk-m">You’ve finished everything on this path.</p>', btn("px", "Stop planning", "sm"));
+        if (S[g.id]) h += ticket(poster(g, "", false, "56px"), "Path complete", esc(g.title), '<p class="tk-m">You’ve finished everything on this path.</p>', btn("px", "Stop planning", "sm"));
         else {
           let m = ps.done + " of " + ps.tot + " done";
           if (ps.rem > 0) m += " · " + timeLeft(ps.rem, ps.unknown) + " left · " + finishText(ps.rem);
           if (isSoon(g)) m += " · out " + fmtDate(g.released, true);
-          h += ticket(poster(g), "Your path to", esc(g.title), '<p class="tk-m">' + m + '</p><span class="bar"><i style="width:' + Math.round(ps.done / ps.tot * 100) + '%"></i></span>',
+          h += ticket(poster(g, "", false, "56px"), "Your path to", esc(g.title), '<p class="tk-m">' + m + '</p><span class="bar"><i style="width:' + Math.round(ps.done / ps.tot * 100) + '%"></i></span>',
             btn("pf", filter === "path" ? "Show everything" : "Show only this path", "sm") + btn("pp", "Change", "sm ghost") + btn("px", "Stop", "sm ghost"));
         }
       } else {
@@ -784,8 +861,8 @@
         if (sg) {
           const ps = pathStats(sg.id), d = daysUntil(sg.released);
           const when = d > 0 ? "Out " + fmtDate(sg.released, true) + " (" + whenText(sg.released) + ")" : d === 0 ? "Out today" : "Out since " + fmtDate(sg.released, true);
-          h += ticket(poster(sg), "Get ready for", esc(sg.title), '<p class="tk-m">' + when + " · " + plural(ps.tot - 1, "story", "stories") + " lead up to it" + (ps.rem > 0 ? ", " + timeLeft(ps.rem, ps.unknown) + " left" : "") + "</p>",
-            btn("pp", "Plan my path", "sm pri", sg.id) + btn("sg", "Not now", "sm ghost", sg.id));
+          h += ticket(poster(sg, "", false, "56px"), "Get ready for", esc(sg.title), '<p class="tk-m">' + when + " · " + plural(ps.tot - 1, "story", "stories") + " lead up to it" + (ps.rem > 0 ? ", " + timeLeft(ps.rem, ps.unknown) + " left" : "") + "</p>",
+            btn("pp", "Plan my path", "sm pri", sg.id) + trBtn(sg, "sm") + btn("sg", "Not now", "sm ghost", sg.id));
         }
       }
       if (st.next) h += tonightTicket();
@@ -841,8 +918,8 @@
     s += '</svg></div><div class="leg"><span>' + dot("nw") + "Watched (in its poster colour)</span><span>" + dot("ns") + "Skipped</span><span>" + dot("na") + "Ready to watch</span><span>" + dot("nl") + "Locked</span><span>" + dot("nu") + "Coming soon</span></div>";
     if (msel) {
       const o = T[msel], upl = o.buildsOn, dnl = deps[msel] || [];
-      const links = (ids) => '<div class="cx">' + ids.map((x) => '<button type="button" data-a="mn" data-id="' + x + '">' + poster(T[x]) + "<span>" + esc(T[x].title) + "</span></button>").join("") + "</div>";
-      s += '<div class="cap">' + poster(o) + '<div><h3>' + esc(o.title) + '</h3><span class="rm">' + metaBits(o).join(" · ") + " · " + statusWord(o) + "</span>" +
+      const links = (ids) => '<div class="cx">' + ids.map((x) => '<button type="button" data-a="mn" data-id="' + x + '">' + poster(T[x], "", false, "24px") + "<span>" + esc(T[x].title) + "</span></button>").join("") + "</div>";
+      s += '<div class="cap">' + poster(o, "", false, "64px") + '<div><h3>' + esc(o.title) + '</h3><span class="rm">' + metaBits(o).join(" · ") + " · " + statusWord(o) + "</span>" +
         (upl.length ? '<p class="cl">Builds on</p>' + links(upl) : "") + (dnl.length ? '<p class="cl">Leads to</p>' + links(dnl) : "") +
         '<div class="acts">' + btn("t", "Open details", "pri", msel) + btn("mcl", "Clear", "ghost") + "</div></div></div>";
     } else s += '<p class="cap none">Pick a dot to see what it builds on and what builds on it.</p>';
@@ -860,7 +937,7 @@
   }
   const kpi = (big, label) => '<div class="kpi"><b>' + big + "</b><span>" + label + "</span></div>";
   function plistItem(o, right) {
-    return '<li><button type="button" data-a="t" data-id="' + o.id + '">' + poster(o) + '<span class="rt"><span class="rn">' + esc(o.title) + '</span><span class="rm">' + metaBits(o).join(" · ") + "</span></span>" + (right ? '<span class="r">' + right + "</span>" : "") + "</button></li>";
+    return '<li><button type="button" data-a="t" data-id="' + o.id + '">' + poster(o, "", false, "32px") + '<span class="rt"><span class="rn">' + esc(o.title) + '</span><span class="rm">' + metaBits(o).join(" · ") + "</span></span>" + (right ? '<span class="r">' + right + "</span>" : "") + "</button></li>";
   }
   function renderStats(st) {
     const done = st.w + st.s, pct = st.tot ? Math.round(done / st.tot * 100) : 0, wm = watchedMinutes();
@@ -968,7 +1045,7 @@
   const sec = (title, body) => '<div class="sec"><h3>' + title + "</h3>" + body + "</div>";
   function chip(x) {
     const o = T[x], s = S[x];
-    return '<button type="button" data-a="t" data-id="' + x + '">' + poster(o) + "<span>" + esc(o.title) + "</span>" + (s === "w" ? '<span class="ck" title="Watched">' + ic("check") + "</span>" : s === "s" ? '<span class="sk">skipped</span>' : "") + "</button>";
+    return '<button type="button" data-a="t" data-id="' + x + '">' + poster(o, "", false, "24px") + "<span>" + esc(o.title) + "</span>" + (s === "w" ? '<span class="ck" title="Watched">' + ic("check") + "</span>" : s === "s" ? '<span class="sk">skipped</span>' : "") + "</button>";
   }
   function connections(o) {
     const d = deps[o.id] || [], hp = o.helpful || [];
@@ -1008,7 +1085,9 @@
     if (o.episodes) m.push(plural(nEp(id), "episode"));
     if (o.tier === "essential") m.push("Essential");
     else if (o.tier === "optional") m.push("Optional background");
-    let h = '<div class="sh-art" style="' + artStyle(o) + '">' + backdrop(o) + poster(o, "big", true) + '<div><p class="sh-k">' + esc(phaseLong(o.pi)) + " · " + kindName(o) + " · " + esc(String(o.year)) + '</p><h2 id="sh-t" tabindex="-1">' + esc(o.title) + '</h2><p class="sh-m">' + (m.join(" · ") || "&nbsp;") + "</p></div>" +
+    const bdi = backdropImg(o, "(max-width: 759px) 100vw, 520px");
+    let h = '<div class="sh-art' + (bdi ? " photo" : "") + '" style="' + (bdi ? photoStyle(o) : artStyle(o)) + '">' + (bdi || backdrop(o)) + poster(o, "big", true, "(max-width: 759px) 96px, 124px", true) + '<div><p class="sh-k">' + esc(phaseLong(o.pi)) + " · " + kindName(o) + " · " + esc(String(o.year)) + '</p><h2 id="sh-t" tabindex="-1">' + esc(o.title) + '</h2><p class="sh-m">' + (m.join(" · ") || "&nbsp;") + "</p>" +
+      (trailerOf(o) ? '<button type="button" class="tbtn" data-a="tr" data-id="' + id + '">' + ic("play") + "Watch the trailer</button>" : "") + "</div>" +
       '<button type="button" class="sh-x" data-a="shx" aria-label="Close">' + ic("x") + '</button></div><div class="sh-b"><div class="sec">';
     if (st === "w") h += '<p class="sline ok">' + ic("check") + "Watched" + (LG[id] ? " on " + fmtDate(LG[id], true) : "") + '</p><div class="acts">' + btn("u", "Unmark", "", id) + "</div>";
     else if (st === "s") h += '<p class="sline mu">' + ic("skip") + 'Skipped</p><div class="acts">' + btn("u", "Undo skip", "", id) + "</div>";
@@ -1028,8 +1107,13 @@
       : '<button type="button" class="rcp" data-a="rv" data-id="' + id + '" aria-expanded="false"><span class="rct" aria-hidden="true">' + esc(o.recap) + '</span><span class="rcl">Show the recap (spoilers)</span></button>');
     h += '<div class="sec acts">' + btn("smap", ic("map") + "Show on the story map", "sm", id) + (o.main && o.buildsOn.length ? (prefs.goal === id ? btn("px", "Stop planning", "sm ghost") : btn("pp", "Plan my path here", "sm ghost", id)) : "") + "</div>";
     h += sec("Your notes", '<textarea id="note" data-id="' + id + '" rows="3" placeholder="A favourite scene, who you watched it with, anything" aria-label="Notes for ' + esc(o.title) + '">' + esc(N[id] || "") + "</textarea>");
-    const qy = encodeURIComponent(o.title + " " + String(o.year).slice(0, 4));
-    h += sec("Find it", '<p class="links" style="margin:0"><a href="https://www.imdb.com/find/?q=' + qy + '" target="_blank" rel="noopener noreferrer">IMDb' + ic("ext") + '</a><a href="https://www.google.com/search?q=' + encodeURIComponent("where to watch " + o.title) + '" target="_blank" rel="noopener noreferrer">Where to watch' + ic("ext") + "</a></p>");
+    const qy = encodeURIComponent(o.title + " " + String(o.year).slice(0, 4)), md = MEDIA[id] || {};
+    const ext = (href, label) => '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + label + ic("ext") + "</a>";
+    h += sec("Find it", '<p class="links" style="margin:0">' +
+      ext(md.imdb ? "https://www.imdb.com/title/" + md.imdb + "/" : "https://www.imdb.com/find/?q=" + qy, "IMDb") +
+      (md.tmdb ? ext("https://www.themoviedb.org/" + md.tmdb, "TMDB") : "") +
+      ext("https://www.google.com/search?q=" + encodeURIComponent("where to watch " + o.title), "Where to watch") +
+      (md.trailer ? "" : ext("https://www.youtube.com/results?search_query=" + encodeURIComponent(o.title + " official trailer"), "Trailers on YouTube")) + "</p>");
     SH.innerHTML = h + "</div>";
     SH.scrollTop = top;
     if (sig) {
@@ -1061,6 +1145,28 @@
     if (t.value) N[id] = t.value; else delete N[id];
     saveUI(true);
   });
+
+  /* ---------- Trailer player ----------
+     Nothing loads from YouTube until a trailer is played. It plays in YouTube's privacy-enhanced
+     mode (youtube-nocookie.com), and the player is removed when the window closes, which stops it. */
+  const TV = $("tv");
+  let tvOpener = null;
+  function openTrailer(id) {
+    const o = T[id], key = trailerOf(o);
+    if (!key) return;
+    if (navigator.onLine === false) { toast("Trailers need an internet connection."); return; }
+    tvOpener = document.activeElement;
+    TV.innerHTML = '<div class="tv-h"><div><h2 id="tv-t">' + esc(o.title) + '</h2><p>Official trailer</p></div><button type="button" class="tv-x" data-a="tvx" aria-label="Close the trailer">' + ic("x") + "</button></div>" +
+      '<div class="tv-f"><iframe src="https://www.youtube-nocookie.com/embed/' + key + '?autoplay=1&amp;rel=0&amp;playsinline=1" title="' + esc(o.title + " trailer") + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+      '<p class="tv-n">Plays from YouTube. <a href="https://www.youtube.com/watch?v=' + key + '" target="_blank" rel="noopener noreferrer">Open on YouTube' + ic("ext") + "</a></p>";
+    TV.showModal();
+  }
+  TV.addEventListener("close", () => {
+    TV.innerHTML = "";
+    if (tvOpener && document.contains(tvOpener)) tvOpener.focus({ preventScroll: true });
+    tvOpener = null;
+  });
+  TV.addEventListener("click", (e) => { if (e.target === TV) TV.close(); });
 
   /* ---------- Rendering: page ---------- */
   function computeStats() {
@@ -1207,6 +1313,8 @@
       case "sg": prefs.hide[id] = 1; saveUI(); render(); break;
       case "cdl": cardAct("file"); break;
       case "csh": cardAct("share"); break;
+      case "tr": openTrailer(id); break;
+      case "tvx": TV.close(); break;
     }
   }
 
@@ -1220,6 +1328,8 @@
     if (f) { filter = f.getAttribute("data-f"); render(); return; }
     const v = e.target.closest("[data-v]");
     if (v) { setView(v.getAttribute("data-v")); return; }
+    const l = e.target.closest("[data-l]");
+    if (l) { setLayout(l.getAttribute("data-l")); return; }
     const b = e.target.closest("[data-a]");
     if (b && !b.disabled && !b.closest("#dlg")) act(b.getAttribute("data-a"), b.getAttribute("data-id"), b);
   });
@@ -1227,9 +1337,12 @@
     const t = e.target, typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable;
     if ((e.key === "Enter" || e.key === " ") && t.matches && t.matches("g[data-a]")) { e.preventDefault(); act(t.getAttribute("data-a"), t.getAttribute("data-id"), t); return; }
     if (e.key === "Escape" && t.id === "q" && t.value) { e.preventDefault(); t.value = ""; q = ""; render(); return; }
-    if (typing || e.altKey || DL.open) return;
+    if (typing || e.altKey || DL.open || TV.open) return;
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z") { if (UNDO) { e.preventDefault(); undo(); toast("Undone"); } return; }
-    if (e.metaKey || e.ctrlKey || SH.open) return;
+    if (e.metaKey || e.ctrlKey) return;
+    if (e.key === "t" || e.key === "T") { const o = SH.open ? T[SHEET] : view === "list" && lastHero ? T[lastHero] : null; if (o && trailerOf(o)) openTrailer(o.id); return; }
+    if (SH.open) return;
+    if (e.key === "g" || e.key === "G") { if (view === "list") setLayout(prefs.lay === "grid" ? "list" : "grid"); return; }
     if (e.key === "/") { e.preventDefault(); if (view !== "list") setView("list"); $("q").focus(); }
     else if (e.key === "n" || e.key === "N") { if (NX) openSheet(NX.id); }
     else if (e.key === "1") setView("list");
