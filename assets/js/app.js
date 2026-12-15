@@ -64,7 +64,7 @@
   let S = {}, E = {}, N = {}, PC = {}, WD = false, RT = {}, LG = {};
   const SAVE_DATA = !!(navigator.connection && navigator.connection.saveData);
   /* art: null follows the browser (designed posters when Data Saver is on), or "real" / "type" once picked in the menu. */
-  const prefs = { ord: "release", pace: 120, relax: false, goal: null, th: "", hide: {}, tn: 120, art: null, lay: "list" };
+  const prefs = { ord: "release", pace: 120, relax: false, goal: null, th: "", hide: {}, tn: 120, art: null, lay: "list", cc: null };
   const PACES = [30, 60, 90, 120, 180, 240];
   const TONIGHT = [45, 60, 90, 120, 180, 240, 360];
 
@@ -81,6 +81,7 @@
     if (u.hide && typeof u.hide === "object") prefs.hide = u.hide;
     if (u.art === "real" || u.art === "type") prefs.art = u.art;
     if (u.lay === "list" || u.lay === "grid") prefs.lay = u.lay;
+    if (typeof u.cc === "string" && /^[A-Z]{2}$/.test(u.cc)) prefs.cc = u.cc;
   }
   function readExtra(x) { if (x && typeof x === "object") { RT = x.r || {}; LG = x.d || {}; } }
   try {
@@ -101,7 +102,7 @@
     } catch (e) { /* ignore */ }
   }
 
-  const prefsForStore = () => ({ th: prefs.th, ord: prefs.ord, pace: prefs.pace, relax: prefs.relax, goal: prefs.goal, hide: prefs.hide, tn: prefs.tn, art: prefs.art, lay: prefs.lay });
+  const prefsForStore = () => ({ th: prefs.th, ord: prefs.ord, pace: prefs.pace, relax: prefs.relax, goal: prefs.goal, hide: prefs.hide, tn: prefs.tn, art: prefs.art, lay: prefs.lay, cc: prefs.cc });
   function save() {
     if (STO) {
       try {
@@ -538,15 +539,16 @@
     ["lk", () => "Story locks", () => (prefs.relax ? "Off" : "On")],
     ["th", () => "Theme", () => (prefs.th === "" ? "Auto" : prefs.th === "light" ? "Light" : "Dark")],
     ["ar", () => "Posters", () => (realArt() ? "Real" : "Designed")],
+    ["cl", () => (upcoming().length ? "Add upcoming releases to calendar" : ""), () => plural(upcoming().length, "title")],
     ["ks", () => "Keyboard shortcuts", null, true],
     ["rs", () => "Reset progress"],
   ];
   function openMenu() {
     const touch = mq("(hover: none)");
-    openDlg("Menu", '<div class="menu">' + TOOLS.filter((t) => !(t[3] && touch)).map((t) => "<button type=button data-m=" + t[0] + "><span>" + t[1]() + "</span>" + (t[2] ? "<span class=v>" + t[2]() + "</span>" : "") + "</button>").join("") + "</div>", [["Close"]]);
+    openDlg("Menu", '<div class="menu">' + TOOLS.filter((t) => !(t[3] && touch) && t[1]()).map((t) => "<button type=button data-m=" + t[0] + "><span>" + t[1]() + "</span>" + (t[2] ? "<span class=v>" + t[2]() + "</span>" : "") + "</button>").join("") + "</div>", [["Close"]]);
   }
   function menuAct(m) {
-    ({ menu: openMenu, wu: upToDialog, pp: () => planDialog(null), ex: exportDialog, im: importDialog, lk: toggleLocks, th: cycleTheme, ar: toggleArt, pc: paceDialog, ks: keysDialog, rs: resetDialog })[m]();
+    ({ menu: openMenu, wu: upToDialog, pp: () => planDialog(null), ex: exportDialog, im: importDialog, lk: toggleLocks, th: cycleTheme, ar: toggleArt, cl: calAll, pc: paceDialog, ks: keysDialog, rs: resetDialog })[m]();
   }
 
   /* ---------- Icons ---------- */
@@ -562,6 +564,7 @@
     down: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
     share: '<path d="M12 15V4M8 7.5L12 3.5l4 4M6 11v7.5a1.5 1.5 0 001.5 1.5h9a1.5 1.5 0 001.5-1.5V11"/>',
     map: '<circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="17" r="2.2"/><path d="M8 8.3l3 6.6M16.3 7.9L13.2 15"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     play: '<path d="M8 5.8v12.4a.8.8 0 001.2.7l10-6.2a.8.8 0 000-1.4l-10-6.2a.8.8 0 00-1.2.7z" fill="currentColor"/>',
   };
   const ic = (n, c) => '<svg class="ic' + (c ? " " + c : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + "</svg>";
@@ -798,7 +801,12 @@
   }
   function reel(st, markId) {
     const list = seq(), grouped = prefs.ord === "release";
-    const frame = (o) => '<i class="fr ' + stateCls(o) + (o.id === markId ? " nx" : "") + '" style="' + artStyle(o) + '" data-a="t" data-id="' + o.id + '" title="' + esc(o.title + ": " + statusWord(o)) + '"></i>';
+    /* Watched and skipped frames show the title's poster (skipped ones faded), and so does the next one up. */
+    const frame = (o) => {
+      const c = stateCls(o), nx = o.id === markId, f = c === "w" || c === "s" || nx ? media(o, "poster") : null;
+      return '<i class="fr ' + c + (nx ? " nx" : "") + '" style="' + artStyle(o) + '" data-a="t" data-id="' + o.id + '" title="' + esc(o.title + ": " + statusWord(o)) + '">' +
+        (f ? "<img" + imgCls(f) + ' src="' + IMG + "w92" + f + '" alt="" crossorigin="anonymous" decoding="async">' : "") + "</i>";
+    };
     let frames = "", labels = "";
     if (grouped) {
       PH.forEach((ph, i) => {
@@ -862,7 +870,7 @@
           const ps = pathStats(sg.id), d = daysUntil(sg.released);
           const when = d > 0 ? "Out " + fmtDate(sg.released, true) + " (" + whenText(sg.released) + ")" : d === 0 ? "Out today" : "Out since " + fmtDate(sg.released, true);
           h += ticket(poster(sg, "", false, "56px"), "Get ready for", esc(sg.title), '<p class="tk-m">' + when + " · " + plural(ps.tot - 1, "story", "stories") + " lead up to it" + (ps.rem > 0 ? ", " + timeLeft(ps.rem, ps.unknown) + " left" : "") + "</p>",
-            btn("pp", "Plan my path", "sm pri", sg.id) + trBtn(sg, "sm") + btn("sg", "Not now", "sm ghost", sg.id));
+            btn("pp", "Plan my path", "sm pri", sg.id) + trBtn(sg, "sm") + (d > 0 ? btn("cal", ic("cal") + "Remind me", "sm", sg.id, ' aria-label="Add ' + esc(sg.title) + ' to your calendar"') : "") + btn("sg", "Not now", "sm ghost", sg.id));
         }
       }
       if (st.next) h += tonightTicket();
@@ -969,7 +977,7 @@
       if (rated.length) h += '<div><h3 class="sblock-h">Your favourites</h3><ul class="plist">' + rated.map((o) => plistItem(o, "★".repeat(RT[o.id]))).join("") + "</ul></div>";
       h += "</div>";
     }
-    h += '<section class="share" aria-labelledby="sh-h"><canvas id="card" width="1080" height="1350" role="img" aria-label="Your progress card: ' + done + " of " + st.tot + ' stories done"></canvas><div><h3 id="sh-h">Show off your progress</h3><p>A card with your film strip, phase by phase. Post it, send it to the friend you’re watching with, or keep it as a record of the run.</p><div class="acts">' +
+    h += '<section class="share" aria-labelledby="sh-h"><canvas id="card" width="1080" height="1350" role="img" aria-label="Your progress card: ' + done + " of " + st.tot + ' stories done"></canvas><div><h3 id="sh-h">Show off your progress</h3><p>A card with your top-rated or latest posters, your film strip and every phase. Post it, send it to the friend you’re watching with, or keep it as a record of the run.</p><div class="acts">' +
       (CAN_SHARE ? btn("csh", ic("share") + "Share card", "pri") + btn("cdl", ic("down") + "Download") : btn("cdl", ic("down") + "Download card", "pri")) + "</div></div></section>";
     $("statv").innerHTML = h;
     drawCard($("card"), st);
@@ -981,10 +989,51 @@
   }
   function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; }
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-  async function drawCard(cv, st) {
+  /* Posters for the card load with CORS (TMDB allows it), so the canvas can still be exported. */
+  const CARD_IMG = {};
+  function cardImg(f, w) {
+    const u = IMG + "w" + w + f;
+    if (!CARD_IMG[u]) CARD_IMG[u] = new Promise((res) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => res(null); i.src = u; });
+    return CARD_IMG[u];
+  }
+  /* The card's poster fan: your top-rated titles once you've rated three, else your latest watched, else what's next. */
+  function cardPicks() {
+    const rated = Object.keys(RT).filter((k) => T[k]).map((k) => T[k]).sort((a, b) => RT[b.id] - RT[a.id] || b.ix - a.ix);
+    if (rated.length >= 3) return { label: "MY TOP RATED", list: rated.slice(0, 3) };
+    const seen = seq().filter((o) => S[o.id] === "w").sort((a, b) => (LG[a.id] || "") < (LG[b.id] || "") ? 1 : (LG[a.id] || "") > (LG[b.id] || "") ? -1 : b.ix - a.ix);
+    if (seen.length) return { label: "LATEST WATCHED", list: seen.slice(0, 3) };
+    return { label: "UP NEXT", list: seq().filter((o) => !S[o.id] && !isSoon(o)).slice(0, 3) };
+  }
+  function drawPoster(c, img, o, cx, top, w, deg) {
+    const h = w * 1.5;
+    c.save(); c.translate(cx, top + h / 2); c.rotate(deg * Math.PI / 180);
+    c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = 36; c.shadowOffsetY = 16;
+    rr(c, -w / 2, -h / 2, w, h, 12); c.fillStyle = "#1b1a18"; c.fill();
+    c.shadowColor = "transparent"; c.clip();
+    if (img) c.drawImage(img, -w / 2, -h / 2, w, h);
+    else {
+      const a = artOf(o), g = c.createLinearGradient(0, -h / 2, 0, h / 2);
+      g.addColorStop(0, a[2]); g.addColorStop(1, a[0]); c.fillStyle = g; c.fillRect(-w / 2, -h / 2, w, h);
+      c.fillStyle = a[1]; c.font = "400 " + Math.round(w / 6.5) + "px Anton, Impact, sans-serif"; c.textAlign = "center";
+      const lines = wrapLines(c, o.title.toUpperCase(), w - 28).slice(0, 4);
+      lines.forEach((ln, i) => c.fillText(ln, 0, h / 2 - 30 - (lines.length - 1 - i) * w / 6));
+      c.textAlign = "left";
+    }
+    c.restore();
+  }
+  function wrapLines(c, text, max) {
+    const out = [];
+    text.split(" ").forEach((wd) => { const last = out.length ? out[out.length - 1] + " " + wd : wd; if (out.length && c.measureText(last).width <= max) out[out.length - 1] = last; else out.push(wd); });
+    return out;
+  }
+  async function drawCard(cv, st, plain) {
     if (!cv || !cv.getContext) return;
     try { await Promise.all([document.fonts.load("120px Anton"), document.fonts.load("600 32px 'Instrument Sans'"), document.fonts.load("500 32px 'Instrument Sans'")]); } catch (e) { /* fallback fonts */ }
     const logo = await logoImg();
+    const photos = !plain && realArt(), picks = cardPicks(), file = (o) => (photos && MEDIA[o.id] && MEDIA[o.id].poster) || null;
+    const big = await Promise.all(picks.list.map((o) => (file(o) ? cardImg(file(o), 342) : null)));
+    const thumbs = {};
+    if (photos) await Promise.all(seq().filter((o) => S[o.id] && file(o)).map((o) => cardImg(file(o), 92).then((i) => { thumbs[o.id] = i; })));
     if (!cv.isConnected) return;
     const c = cv.getContext("2d"), W = cv.width, H = cv.height, P = 84;
     const D = "Anton, Impact, sans-serif", TX = "'Instrument Sans', system-ui, sans-serif";
@@ -1002,6 +1051,11 @@
     const nw = c.measureText(String(done)).width;
     c.font = "400 96px " + D; c.fillStyle = "#f2efe9"; c.fillText("/ " + st.tot, P + nw + 18, 580);
     c.font = "500 34px " + TX; c.fillStyle = "#d3cec5"; c.fillText("stories watched or skipped · " + pct + "% of the saga", P, 640);
+    const FAN = [[[780, 190, 230, 0]], [[722, 200, 212, -5], [852, 200, 212, 5]], [[780, 190, 230, 0], [662, 222, 186, -8], [898, 222, 186, 8]]][picks.list.length - 1];
+    if (FAN) {
+      for (let i = FAN.length - 1; i >= 0; i--) drawPoster(c, big[i], picks.list[i], FAN[i][0], FAN[i][1], FAN[i][2], FAN[i][3]);
+      c.font = "600 24px " + TX; c.fillStyle = "#a19d94"; c.textAlign = "center"; c.fillText(picks.label, 780, 584); c.textAlign = "left";
+    }
     const y0 = 690, fh = 124, x0 = P, x1 = W - P, list = seq();
     c.fillStyle = "#000"; rr(c, x0, y0, x1 - x0, fh, 10); c.fill();
     c.fillStyle = "rgba(255,255,255,.26)";
@@ -1012,6 +1066,13 @@
       if (s === "w") { const lg = c.createLinearGradient(0, y, 0, y + h); lg.addColorStop(0, a[2]); lg.addColorStop(1, a[0]); c.fillStyle = lg; }
       else c.fillStyle = s === "s" ? "rgba(255,255,255,.24)" : "rgba(255,255,255,.08)";
       c.fillRect(x, y, fw, h);
+      const im = thumbs[o.id];
+      if (im) {
+        const sw = Math.min(im.width, im.height * fw / h);
+        c.globalAlpha = s === "s" ? 0.35 : 1;
+        c.drawImage(im, (im.width - sw) / 2, 0, sw, im.height, x, y, fw, h);
+        c.globalAlpha = 1;
+      }
     });
     let y = 880;
     PH.forEach((ph, i) => {
@@ -1031,7 +1092,10 @@
   async function cardAct(kind) {
     const cv = $("card");
     if (!cv) return;
-    const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
+    const png = () => new Promise((res) => { try { cv.toBlob(res, "image/png"); } catch (e) { res(null); } });
+    let blob = await png();
+    /* If a poster ever blocks export (a non-CORS copy), redraw without posters rather than failing. */
+    if (!blob) { await drawCard(cv, computeStats(), true); blob = await png(); }
     if (!blob) return;
     const name = "my-mcu-saga-" + TODAY + ".png";
     if (kind === "share" && CAN_SHARE) {
@@ -1039,6 +1103,107 @@
     }
     downloadBlob(blob, name);
     toast("Card saved");
+  }
+
+  /* ---------- Calendar: release dates as .ics files or a Google Calendar link ---------- */
+  const SITE = "https://mcu.mdrahim.com/";
+  const icsEsc = (t) => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  /* iCalendar lines stay under 75 bytes: fold long ones (60 characters leaves room for multi-byte ones). */
+  const icsFold = (ln) => { let out = ""; while (ln.length > 60) { out += ln.slice(0, 60) + "\r\n "; ln = ln.slice(60); } return out + ln; };
+  function dayAfter(d) { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); }
+  const calWhat = (o) => o.title + (o.kind === "series" ? " premieres" : o.kind === "movie" ? " (in theaters)" : " is out");
+  const calNote = (o) => phaseLong(o.pi) + " · " + kindName(o) + ". Follow the MCU in order at " + SITE;
+  const upcoming = () => O.filter(isSoon).sort((a, b) => (a.released < b.released ? -1 : 1));
+  function icsFile(list) {
+    const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MCU Story Tracker//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+    list.forEach((o) => L.push("BEGIN:VEVENT", "UID:" + o.id + "-" + o.released + "@mcu.mdrahim.com", "DTSTAMP:" + now,
+      "DTSTART;VALUE=DATE:" + o.released.replace(/-/g, ""), "DTEND;VALUE=DATE:" + dayAfter(o.released).replace(/-/g, ""),
+      "SUMMARY:" + icsEsc(calWhat(o)), "DESCRIPTION:" + icsEsc(calNote(o)), "URL:" + SITE, "TRANSP:TRANSPARENT",
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(calWhat(o) + " tomorrow"), "TRIGGER:-PT15H", "END:VALARM", "END:VEVENT"));
+    L.push("END:VCALENDAR");
+    return new Blob([L.map(icsFold).join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
+  }
+  const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  function calAdd(id) {
+    const o = T[id];
+    if (!o || !isSoon(o)) return;
+    downloadBlob(icsFile([o]), slug(o.title) + ".ics");
+    toast("Calendar file saved. Open it to add " + o.title + " to your calendar.");
+  }
+  function calAll() {
+    const list = upcoming();
+    if (!list.length) { toast("Nothing upcoming right now"); return; }
+    downloadBlob(icsFile(list), "mcu-upcoming-releases.ics");
+    toast("Calendar file saved with " + plural(list.length, "release") + ".");
+  }
+  const gcalUrl = (o) => "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(calWhat(o)) +
+    "&dates=" + o.released.replace(/-/g, "") + "/" + dayAfter(o.released).replace(/-/g, "") + "&details=" + encodeURIComponent(calNote(o));
+
+  /* ---------- Where to watch: JustWatch data via TMDB, one small file per country (scripts/fetch-watch.js) ---------- */
+  const WW = { idx: undefined, cc: {}, busy: {}, fail: {} };
+  const watchFailed = (k) => !!WW.fail[k] && Date.now() - WW.fail[k] < 30000;
+  const hasWatch = (o) => !!(MEDIA[o.id] && /^(movie|tv)\//.test(MEDIA[o.id].tmdb || ""));
+  const getJSON = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))));
+  /* Loads what the open panel needs, then redraws only its "Where to watch" box. A failed file is retried after 30 seconds. */
+  function loadWatch(key, url, slot) {
+    if (WW.busy[key] || watchFailed(key)) return;
+    WW.busy[key] = getJSON(url).then(slot, () => { WW.fail[key] = Date.now(); }).then(() => {
+      delete WW.busy[key];
+      redrawWatch();
+    });
+  }
+  /* Redraws the open panel's box; after a country change, focus goes back to the country list. */
+  function redrawWatch() {
+    const box = $("ww"), o = box && SH.open && T[box.getAttribute("data-id")];
+    if (!o) return;
+    box.innerHTML = watchBody(o);
+    if (WW.refocus) { WW.refocus = false; const sel = $("wcc"); if (sel) sel.focus(); }
+  }
+  let REGION = null;
+  function regionName(cc) {
+    try { REGION = REGION || new Intl.DisplayNames([navigator.language || "en"], { type: "region" }); return REGION.of(cc) || cc; } catch (e) { return cc; }
+  }
+  /* Your pick, else the region in your browser's language settings, else the US. */
+  function watchCountry(list) {
+    if (prefs.cc && list.indexOf(prefs.cc) >= 0) return prefs.cc;
+    const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+    for (const l of langs) { const m = /-([A-Za-z]{2})(-|$)/.exec(l); if (m && list.indexOf(m[1].toUpperCase()) >= 0) return m[1].toUpperCase(); }
+    return list.indexOf("US") >= 0 ? "US" : list[0];
+  }
+  function provList(ids, d, logoOnly) {
+    return ids.slice(0, logoOnly ? 6 : 8).map((pid) => {
+      const p = d.providers[pid];
+      if (!p) return "";
+      const logo = p[1] ? '<img src="' + IMG + "w92" + p[1] + '" alt="" width="32" height="32" loading="lazy" crossorigin="anonymous">' : "";
+      return '<span class="pv' + (logoOnly ? " lo" : "") + '" title="' + esc(p[0]) + '">' + logo + '<span class="' + (logoOnly ? "vh" : "pn2") + '">' + esc(p[0]) + "</span></span>";
+    }).join("");
+  }
+  function watchBody(o) {
+    const head = "<h3>Where to watch</h3>", wait = head + '<p class="mu" style="margin:0">Checking streaming services…</p>';
+    const off = head + '<p class="mu" style="margin:0">Streaming info couldn’t load. Check your connection and open this again.</p>';
+    if (!WW.idx) { if (watchFailed("idx")) return off; loadWatch("idx", "assets/watch/index.json", (d) => { WW.idx = d; }); return wait; }
+    const idx = WW.idx, cc = watchCountry(idx.countries), d = WW.cc[cc];
+    if (!d) { if (watchFailed(cc)) return off; loadWatch(cc, "assets/watch/" + cc + ".json", (x) => { WW.cc[cc] = x; }); return wait; }
+    const e = d.titles[o.id] || {}, name = regionName(cc);
+    const union = (a, b) => (a || []).concat((b || []).filter((x) => (a || []).indexOf(x) < 0));
+    const rows = [["Stream", e.s, false], ["Free", union(e.f, e.a), false], ["Rent or buy", union(e.r, e.b), true]].filter((r) => r[1] && r[1].length);
+    let h = head;
+    if (rows.length) h += rows.map((r) => '<div class="wrow"><span class="wk">' + r[0] + '</span><span class="wl">' + provList(r[1], d, r[2]) + "</span></div>").join("");
+    else h += '<p class="mu" style="margin:0 0 4px">' + (isSoon(o) ? "Not out yet. Check back after " + fmtDate(o.released, true) + "." : "JustWatch doesn’t list it in " + esc(name) + " right now.") + "</p>";
+    const link = idx.links && idx.links[o.id];
+    h += '<p class="wf"><label><span class="vh">Country</span>' + selWrap('<select id="wcc">' + idx.countries.map((c) => [c, regionName(c)]).sort((a, b) => a[1].localeCompare(b[1])).map((x) => x[0]).map((c) => '<option value="' + c + '"' + (c === cc ? " selected" : "") + ">" + esc(regionName(c)) + "</option>").join("") + "</select>") + "</label>" +
+      (link ? '<a href="' + esc(link) + "?locale=" + cc + '" target="_blank" rel="noopener noreferrer">All options' + ic("ext") + "</a>" : "") + "</p>" +
+      '<p class="wsrc">Data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener noreferrer">JustWatch</a>, checked ' + fmtDate(idx.updated, true) + ".</p>";
+    return h;
+  }
+  function setWatchCountry(cc) {
+    if (!/^[A-Z]{2}$/.test(cc)) return;
+    prefs.cc = cc; saveUI();
+    WW.refocus = true;
+    /* Keep showing the old country until the new one's file has loaded. */
+    if (WW.cc[cc]) redrawWatch();
+    else loadWatch(cc, "assets/watch/" + cc + ".json", (x) => { WW.cc[cc] = x; });
   }
 
   /* ---------- Rendering: the title sheet ---------- */
@@ -1091,7 +1256,8 @@
       '<button type="button" class="sh-x" data-a="shx" aria-label="Close">' + ic("x") + '</button></div><div class="sh-b"><div class="sec">';
     if (st === "w") h += '<p class="sline ok">' + ic("check") + "Watched" + (LG[id] ? " on " + fmtDate(LG[id], true) : "") + '</p><div class="acts">' + btn("u", "Unmark", "", id) + "</div>";
     else if (st === "s") h += '<p class="sline mu">' + ic("skip") + 'Skipped</p><div class="acts">' + btn("u", "Undo skip", "", id) + "</div>";
-    else if (soon) h += '<p class="sline red">' + ic("clock") + "Out " + fmtDate(o.released, true) + " (" + whenText(o.released) + ")</p>";
+    else if (soon) h += '<p class="sline red">' + ic("clock") + "Out " + fmtDate(o.released, true) + " (" + whenText(o.released) + ')</p><div class="acts">' +
+      btn("cal", ic("cal") + "Add to calendar", "", id) + '<a class="btn ghost" href="' + esc(gcalUrl(o)) + '" target="_blank" rel="noopener noreferrer">Google Calendar' + ic("ext") + "</a></div>";
     else {
       if (lk) h += '<p class="sline mu">' + ic("lock") + "Locked until you watch or skip " + esc(titleNames(unres(id), 4)) + "</p>";
       else if (inProgress(o)) h += '<p class="sline red">' + ic("clock") + epCount(id) + " of " + nEp(id) + " episodes watched</p>";
@@ -1107,12 +1273,13 @@
       : '<button type="button" class="rcp" data-a="rv" data-id="' + id + '" aria-expanded="false"><span class="rct" aria-hidden="true">' + esc(o.recap) + '</span><span class="rcl">Show the recap (spoilers)</span></button>');
     h += '<div class="sec acts">' + btn("smap", ic("map") + "Show on the story map", "sm", id) + (o.main && o.buildsOn.length ? (prefs.goal === id ? btn("px", "Stop planning", "sm ghost") : btn("pp", "Plan my path here", "sm ghost", id)) : "") + "</div>";
     h += sec("Your notes", '<textarea id="note" data-id="' + id + '" rows="3" placeholder="A favourite scene, who you watched it with, anything" aria-label="Notes for ' + esc(o.title) + '">' + esc(N[id] || "") + "</textarea>");
-    const qy = encodeURIComponent(o.title + " " + String(o.year).slice(0, 4)), md = MEDIA[id] || {};
+    const qy = encodeURIComponent(o.title + " " + String(o.year).slice(0, 4)), md = MEDIA[id] || {}, ww = hasWatch(o);
+    if (ww) h += '<div class="sec ww" id="ww" data-id="' + id + '">' + watchBody(o) + "</div>";
     const ext = (href, label) => '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + label + ic("ext") + "</a>";
     h += sec("Find it", '<p class="links" style="margin:0">' +
       ext(md.imdb ? "https://www.imdb.com/title/" + md.imdb + "/" : "https://www.imdb.com/find/?q=" + qy, "IMDb") +
       (md.tmdb ? ext("https://www.themoviedb.org/" + md.tmdb, "TMDB") : "") +
-      ext("https://www.google.com/search?q=" + encodeURIComponent("where to watch " + o.title), "Where to watch") +
+      (ww ? "" : ext("https://www.google.com/search?q=" + encodeURIComponent("where to watch " + o.title), "Where to watch")) +
       (md.trailer ? "" : ext("https://www.youtube.com/results?search_query=" + encodeURIComponent(o.title + " official trailer"), "Trailers on YouTube")) + "</p>");
     SH.innerHTML = h + "</div>";
     SH.scrollTop = top;
@@ -1314,6 +1481,7 @@
       case "cdl": cardAct("file"); break;
       case "csh": cardAct("share"); break;
       case "tr": openTrailer(id); break;
+      case "cal": calAdd(id); break;
       case "tvx": TV.close(); break;
     }
   }
@@ -1358,6 +1526,7 @@
       render();
     } else if (t.id === "tn") { prefs.tn = +t.value; saveUI(); render(); }
     else if (t.id === "pace") { prefs.pace = +t.value; saveUI(); render(); }
+    else if (t.id === "wcc") setWatchCountry(t.value);
   });
   $("q").addEventListener("input", function () { q = fold(this.value.trim()); render(); });
   addEventListener("popstate", () => { const v = viewFromHash(); if (v !== view) { view = v; render(); } });

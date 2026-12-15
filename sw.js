@@ -3,7 +3,7 @@
    and fall back to the cache when offline. Google Fonts are cached after first use.
    Poster and backdrop images (TMDB) are cached as they are seen, up to IMG_MAX of them, so the
    wall keeps its posters offline. Trailers are never cached: they stream from YouTube. */
-const CACHE = "mcu-tracker-v4";
+const CACHE = "mcu-tracker-v5";
 const IMG_CACHE = "mcu-img-v1";
 const IMG_MAX = 400;
 const CORE = [

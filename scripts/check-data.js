@@ -157,6 +157,37 @@ for (const m of css.matchAll(/url\(([^)]+)\)/g)) {
   if (!exists(ref)) err(`styles.css references missing file ${ref}`);
 }
 
+/* ---------- Where-to-watch data (written by scripts/fetch-watch.js) ---------- */
+const WATCH_DIR = "assets/watch";
+if (exists(WATCH_DIR + "/index.json")) {
+  let idx = null;
+  try { idx = JSON.parse(read(WATCH_DIR + "/index.json")); } catch (e) { err(`${WATCH_DIR}/index.json is not valid JSON`); }
+  if (idx) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(idx.updated || "")) err(`${WATCH_DIR}/index.json: "updated" should be a YYYY-MM-DD date`);
+    if (!Array.isArray(idx.countries) || !idx.countries.length) err(`${WATCH_DIR}/index.json: "countries" should be a non-empty list`);
+    Object.keys(idx.links || {}).forEach((k) => {
+      if (!T[k]) warn(`${WATCH_DIR}/index.json links unknown title "${k}"`);
+      if (!/^https:\/\/www\.themoviedb\.org\//.test(idx.links[k])) err(`${WATCH_DIR}/index.json: link for "${k}" is not a TMDB page`);
+    });
+    (idx.countries || []).forEach((cc) => {
+      const f = `${WATCH_DIR}/${cc}.json`;
+      if (!/^[A-Z]{2}$/.test(cc)) return err(`${WATCH_DIR}/index.json: bad country code "${cc}"`);
+      if (!exists(f)) return err(`${f} is listed in index.json but missing`);
+      let d;
+      try { d = JSON.parse(read(f)); } catch (e) { return err(`${f} is not valid JSON`); }
+      Object.entries(d.titles || {}).forEach(([id, e]) => {
+        if (!T[id]) warn(`${f}: unknown title "${id}"`);
+        Object.entries(e).forEach(([k, ids]) => {
+          if (!"sfarb".includes(k) || k.length !== 1) err(`${f}: "${id}" has unknown key "${k}"`);
+          (ids || []).forEach((pid) => { if (!(d.providers || {})[pid]) err(`${f}: "${id}" uses provider ${pid}, which isn't listed`); });
+        });
+      });
+    });
+    const csp = (read("index.html").match(/Content-Security-Policy" content="([^"]+)"/) || [])[1] || "";
+    if (!/connect-src [^;]*'self'/.test(csp)) err("index.html CSP must allow connect-src 'self' for the where-to-watch files");
+  }
+}
+
 /* ---------- Report ---------- */
 const series = main.filter((t) => t.kind === "series").length;
 console.log(`${DATA.titles.length} titles (${main.length} on the main list, ${series} series), ${DATA.phases.length} phases`);

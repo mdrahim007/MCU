@@ -8,15 +8,17 @@ Every live-action Marvel Studios title is on the list. A title unlocks once you'
 ## Features
 
 - **Real posters and a poster wall.** Every title shows its official poster, and the top of the page and each title's panel use its backdrop still. Switch the watchlist between a list and a poster wall (press `G`). If an image can't load, or you choose "Designed" posters in the menu, each title falls back to its own typographic poster, drawn in CSS from a colour palette and a motif.
+- **Where to watch.** Each title's panel lists the services that stream, rent or sell it in your country (data from JustWatch through TMDB, refreshed weekly). Pick another country from the list there.
+- **Release reminders.** Add an upcoming release to your calendar from its panel or the "Get ready for" card, or add every upcoming release at once from the menu.
 - **Official trailers.** Play any title's trailer from its panel, from "Up next", or with `T`. Trailers come from the studios' YouTube channels, play in YouTube's privacy-enhanced mode, and load nothing until you press play.
-- **Your film strip.** One frame per story. Each frame fills with its poster colour once you've watched it, so your progress builds into a strip of the saga.
+- **Your film strip.** One frame per story. Each frame fills with the title's poster once you've watched it, so your progress builds into a strip of the saga.
 - **Release or timeline order.** Follow the order titles came out, or Marvel's in-universe timeline.
 - **Story locks.** Titles unlock when their prerequisites are watched or skipped. Turn locks off to watch in any order.
 - **Path planner.** Pick a title, such as the next Avengers film, and get the shortest set of stories that lead to it, with time left and a finish date.
 - **Tonight's lineup.** Say how much time you have and get what fits, down to the episode.
 - **Episode tracking** for every series, with "continue watching".
 - **Ratings, notes and a watch log.** Rate what you've seen, keep notes, and see when you watched each title.
-- **Your stats.** Hours watched, phase-by-phase progress, a finish date at your pace, your favourites, and a share card you can download or post.
+- **Your stats.** Hours watched, phase-by-phase progress, a finish date at your pace, your favourites, and a share card with your top-rated or latest posters that you can download or post.
 - **Spoiler-safe recaps.** Recaps stay blurred until you tap them, and the tracker offers one when you skip a title.
 - **Story map.** See how every title connects. It can be laid out left to right or top to bottom.
 - **Progress you own.** Progress is saved in your browser. You can share it as a link, download a backup file, or import it on another device.
@@ -37,6 +39,8 @@ sw.js                    Service worker (offline support)
 manifest.webmanifest     App install metadata
 scripts/check-data.js    Data and file-reference checks (also run in CI)
 scripts/check-media.js   Online check that every poster, backdrop and trailer still loads
+scripts/fetch-watch.js   Refreshes assets/watch/ (where-to-watch data) from TMDB; needs a TMDB token
+assets/watch/            Where-to-watch data, one small JSON file per country
 ```
 
 No build step is needed. GitHub Pages serves these files as they are.
@@ -65,9 +69,16 @@ Then open http://localhost:8000. Offline support only runs over `https` or on `l
    node scripts/check-media.js
    ```
 
-   The second one needs an internet connection. It's worth running now and then, since trailers sometimes get taken down.
+   The second one needs an internet connection. A weekly GitHub workflow also runs it, so you get an email if a trailer is taken down.
+7. To show where the new title streams, refresh the where-to-watch data (or wait for the weekly workflow to do it):
 
-7. If you changed CSS or JS, bump the `?v=` value in `index.html` and the `CACHE` name in `sw.js` so browsers pick up the new files.
+   ```sh
+   node scripts/fetch-watch.js
+   ```
+
+   It needs a TMDB API Read Access Token (free, from themoviedb.org > Settings > API), either in the `TMDB_TOKEN` environment variable or in a `.tmdb-token` file in the project root. Git ignores that file. The weekly workflow reads the same token from a repository secret named `TMDB_TOKEN`.
+
+8. If you changed CSS or JS, bump the `?v=` value in `index.html` and the `CACHE` name in `sw.js` so browsers pick up the new files.
 
 ## Deployment
 
@@ -77,7 +88,7 @@ The site is served by GitHub Pages from the `main` branch, with the custom domai
 
 Fan-made and unofficial. Not affiliated with, endorsed by or sponsored by Marvel, Disney or IMDb. Ratings are IMDb user scores and change over time.
 
-Poster and backdrop images come from [TMDB](https://www.themoviedb.org/) and belong to their studios. This site uses TMDB images but is not endorsed or certified by TMDB. Trailers are embedded from YouTube.
+Poster and backdrop images come from [TMDB](https://www.themoviedb.org/) and belong to their studios. This site uses TMDB images and data but is not endorsed or certified by TMDB. Where-to-watch data comes from [JustWatch](https://www.justwatch.com/) through TMDB. Trailers are embedded from YouTube.
 
 ## License
 

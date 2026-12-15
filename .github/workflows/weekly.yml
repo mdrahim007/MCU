@@ -1,0 +1,74 @@
+name: Weekly refresh
+
+# Every Monday: refresh the "Where to watch" data from TMDB (committed only when it changed),
+# and check that every poster, backdrop and trailer still loads. A broken link fails the
+# "Check posters and trailers" job, and GitHub emails you about the failed run.
+# Run it by hand from the Actions tab with "Run workflow".
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-refresh
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Update where-to-watch data
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch streaming availability from TMDB
+        id: fetch
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: |
+          if [ -z "$TMDB_TOKEN" ]; then
+            echo "::warning::Add a TMDB_TOKEN repository secret (your TMDB API Read Access Token) to refresh where-to-watch data."
+            exit 0
+          fi
+          node scripts/fetch-watch.js
+      - name: Commit changes
+        id: commit
+        run: |
+          git add assets/watch
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update where-to-watch data"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      # Pushes made with the workflow's own token may not start a Pages build, so ask for one.
+      - name: Request a GitHub Pages build
+        if: steps.commit.outputs.pushed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/pages/builds"
+
+  links:
+    name: Check posters and trailers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check every poster, backdrop and trailer
+        run: node scripts/check-media.js

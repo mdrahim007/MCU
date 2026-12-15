@@ -1,2 +1,5 @@
 # Local Claude Code settings
 .claude/
+
+# TMDB API token for scripts/fetch-watch.js (never commit)
+.tmdb-token
